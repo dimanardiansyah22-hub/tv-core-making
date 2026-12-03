@@ -2498,6 +2498,52 @@ const AUTO_PDF_SCHEDULES = [
   { id: 'pagi', shift: 'pagi', time: '20:00' },
   { id: 'malam', shift: 'malam', time: '07:30' }
 ];
+/* Jendela susulan: PDF otomatis hanya boleh dibuat maksimal 2 jam setelah
+   jam terjadwal. Setelah lewat, dianggap PDF sudah terbentuk — device atau
+   browser lain yang membuka halaman tidak boleh generate ulang. */
+const AUTO_PDF_GRACE_MINUTES = 120;
+function autoPdfWindowState(en, now) {
+  const p = String(en.time).split(':');
+  const sched = (parseInt(p[0], 10) || 0) * 60 + (parseInt(p[1], 10) || 0);
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const diff = nowMin - sched;
+  if (diff < 0) return 'early';
+  if (diff > AUTO_PDF_GRACE_MINUTES) return 'expired';
+  return 'due';
+}
+function autoPdfWindowLabel(en) {
+  const p = String(en.time).split(':');
+  const sched = (parseInt(p[0], 10) || 0) * 60 + (parseInt(p[1], 10) || 0);
+  const end = sched + AUTO_PDF_GRACE_MINUTES;
+  const fmt = n => ('0' + Math.floor(n / 60)).slice(-2) + ':' + ('0' + (n % 60)).slice(-2);
+  return en.time + '–' + fmt(end);
+}
+function autoPdfExpectedName(en) {
+  const d = wibNow();
+  const prod = (en.shift === 'malam' && d.getHours() < 12)
+    ? new Date(d.getTime() - 86400000)
+    : d;
+  const ymd = fmtYMD(prod);
+  const tgl = ymd.slice(8, 10) + '-' + ymd.slice(5, 7) + '-' + ymd.slice(0, 4);
+  return 'Report Daily Production Core Making (shift ' +
+         (en.shift === 'malam' ? 'Malam' : 'Pagi') + '), (' + tgl + ')';
+}
+/* Cek PDF final shift+tanggal target di Drive. Mencegah device/browser lain
+   generate ulang saat jendela susulan masih terbuka. */
+async function autoPdfAlreadyOnServer(en) {
+  const url = (window.Sync && window.Sync.getUrl && window.Sync.getUrl()) || '';
+  if (!url) return false;
+  try {
+    const r = await fetch(url + '?app=wipreport&action=list', { redirect: 'follow' });
+    const j = await r.json();
+    if (!j || !j.ok) return false;
+    const want = autoPdfExpectedName(en).toLowerCase();
+    return (j.reports || []).some(it =>
+      !it.temp && String(it.name || '').replace(/\.pdf$/i, '').toLowerCase() === want);
+  } catch (e) {
+    return false; /* gagal cek → biarkan generate; backend tetap menimpa nama sama */
+  }
+}
 function getAutoPdfFired() {
   try {
     const o = JSON.parse(localStorage.getItem('wip-autopdf-fired') || '{}');
@@ -2507,9 +2553,6 @@ function getAutoPdfFired() {
 function setAutoPdfFired(o) {
   try { localStorage.setItem('wip-autopdf-fired', JSON.stringify(o)); } catch (e) {}
 }
-function wibHM(d) {
-  return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
-}
 function renderAutoPdfList() {
   const box = document.getElementById('autoPdfList');
   if (!box) return;
@@ -2517,17 +2560,22 @@ function renderAutoPdfList() {
   box.innerHTML = AUTO_PDF_SCHEDULES.map(en =>
     '<div style="display:flex;gap:6px;align-items:center;font-size:12px">'
     + '<b style="text-transform:capitalize">' + (en.shift === 'malam' ? 'Malam' : 'Pagi') + '</b>'
-    + '<span style="font-family:monospace">' + en.time + ' WIB</span>'
+    + '<span style="font-family:monospace">' + autoPdfWindowLabel(en) + ' WIB</span>'
     + '<span style="color:#6b7280;font-size:11px">terakhir: ' + (fired[en.id] ? pdfEsc(fired[en.id]) : '—') + '</span>'
     + '</div>').join('');
 }
 function checkAutoPdf() {
-  const now = wibNow(), today = fmtYMD(now), hm = wibHM(now);
+  const now = wibNow(), today = fmtYMD(now);
   const fired = getAutoPdfFired();
   let changed = false;
   AUTO_PDF_SCHEDULES.forEach(en => {
     if (fired[en.id] === today) return;
-    if (hm >= en.time) { fired[en.id] = today; changed = true; fireAutoPdf(en); }
+    const state = autoPdfWindowState(en, now);
+    /* Belum waktunya, atau sudah lewat jendela 2 jam: jangan generate.
+       Kalau lewat jendela, PDF dianggap sudah terbentuk. */
+    if (state !== 'due') return;
+    fired[en.id] = today; changed = true;
+    fireAutoPdf(en);
   });
   if (changed) setAutoPdfFired(fired);
 }
@@ -2572,6 +2620,11 @@ function hideAutoOverlay() {
 }
 async function fireAutoPdf(en) {
   const tag = '[AutoPDF ' + en.shift + ' ' + en.time + ']';
+  /* Jangan pernah generate di luar jendela 2 jam — termasuk retry. */
+  if (autoPdfWindowState(en, wibNow()) === 'expired') {
+    console.log(tag, 'lewat jendela 2 jam — lewati (PDF dianggap sudah terbentuk)');
+    return;
+  }
   if (_autoBusy) {
     console.warn(tag, 'sibuk, tunda 5 menit');
     setTimeout(() => fireAutoPdf(en), 5 * 60 * 1000);
@@ -2588,6 +2641,12 @@ async function fireAutoPdf(en) {
   const prevShift = currentShift();
   const needSwitch = en.shift !== prevShift;
   try {
+    /* Jangan generate ulang bila PDF final shift+tanggal ini sudah ada di
+       Drive (mis. device/browser lain sudah menjalankannya lebih dulu). */
+    if (await autoPdfAlreadyOnServer(en)) {
+      console.log(tag, 'PDF sudah ada di Drive — lewati');
+      return;
+    }
     /* Gerbang produksi: lewati bila 11 jam terakhir TAK ADA input di shift ini,
        baik lokal maupun server — berarti tidak produksi (OEE akan salah). */
     let localTs = 0;
@@ -2931,7 +2990,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') noteClose();
     <div style="margin-top:12px;border-top:1px solid #e5e7eb;padding-top:10px;text-align:left">
       <div style="font-size:12px;font-weight:800;color:#111827;margin-bottom:6px">Generate otomatis (senyap, tanpa QR)</div>
       <div id="autoPdfList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px"></div>
-      <div style="font-size:11px;color:#6b7280;margin-top:6px">Jadwal tetap: Pagi 20:00, Malam 07:30 WIB. Halaman harus terbuka &amp; komputer menyala. Tersimpan ke Drive + catat OEE (device non-tamu). Dilewati bila 11 jam tanpa input (tidak produksi).</div>
+      <div style="font-size:11px;color:#6b7280;margin-top:6px">Jadwal tetap: Pagi 20:00–22:00, Malam 07:30–09:30 WIB (maksimal 2 jam setelah jadwal). Halaman harus terbuka &amp; komputer menyala. Tersimpan ke Drive + catat OEE (device non-tamu). Dilewati bila 11 jam tanpa input (tidak produksi) atau PDF untuk shift+tanggal itu sudah ada di Drive.</div>
     </div>
     <div id="pdfStatus" class="pdf-status">Menyusun ringkasan...</div>
     <div id="pdfQrBox"><span style="font-size:12px;color:#9ca3af">Menyiapkan QR code...</span></div>
