@@ -434,12 +434,18 @@
     /* ── Modal Generate to PDF ── */
     .pdf-modal { position: fixed; inset: 0; z-index: 1200; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.5); }
     .pdf-modal.on { display: flex; }
-    .pdf-box { background:#fff; border-radius:14px; box-shadow:0 20px 60px rgba(0,0,0,.4); padding:22px 26px; width:min(92vw,420px); text-align:center; }
+    .pdf-box { background:#fff; color:#111827; border-radius:14px; box-shadow:0 20px 60px rgba(0,0,0,.4); padding:22px 26px; width:min(92vw,420px); text-align:center; }
     .pdf-box h3 { margin:0 0 2px; font-size:17px; font-weight:800; color:#111827; }
-    .pdf-status { min-height:20px; font-size:13px; font-weight:600; color:#16a34a; margin-top:8px; }
-    .pdf-status.err { color:#dc2626; }
+    .pdf-sub { font-size:12px; color:#4b5563; margin-top:2px; }
+    .pdf-section { margin-top:12px; border-top:1px solid #e5e7eb; padding-top:10px; text-align:left; }
+    .pdf-section-title { font-size:12px; font-weight:800; color:#111827; margin-bottom:6px; }
+    .pdf-note { font-size:11px; color:#4b5563; margin-top:6px; }
+    .pdf-hint { font-size:12px; color:#4b5563; }
+    .pdf-muted { font-size:11px; color:#4b5563; }
+    .pdf-status { min-height:20px; font-size:13px; font-weight:600; color:#15803d; margin-top:8px; }
+    .pdf-status.err { color:#b91c1c; }
     #pdfQrBox { display:flex; align-items:center; justify-content:center; min-height:190px; margin:10px auto 4px; }
-    #pdfQrBox canvas, #pdfQrBox img { border:6px solid #fff; outline:1px solid #e5e7eb; border-radius:6px; }
+    #pdfQrBox canvas, #pdfQrBox img { border:6px solid #fff; outline:1px solid #d1d5db; border-radius:6px; }
     .pdf-actions { display:flex; gap:8px; justify-content:center; margin-top:14px; flex-wrap:wrap; }
     .pdf-actions button, .pdf-actions a {
       padding:9px 16px; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer;
@@ -454,16 +460,39 @@
     .hist-item:hover { background:#f8fafc; }
     .hist-name { flex:1; min-width:0; cursor:pointer; }
     .hist-name .n { display:block; font-weight:700; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .hist-name .d { font-size:11px; color:#6b7280; }
+    .hist-name .d { font-size:11px; color:#4b5563; }
     .badge-temp { background:#fef3c7; color:#92400e; font-size:10px; font-weight:800; padding:2px 8px; border-radius:999px; flex:none; }
     .hist-view { border:none; background:#2563eb; color:#fff; padding:6px 12px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer; flex:none; }
     #pdfDriveBtn { border:none; background:#2563eb; color:#fff; }
-    #pdfDriveBtn:disabled { opacity:.55; cursor:not-allowed; }
+    #pdfDriveBtn:disabled { background:#e5e7eb; color:#4b5563; cursor:not-allowed; }
     #pdfDownloadBtn { border:1px solid #d1d5db; background:#fff; color:#374151; display:none; }
-    #pdfCloseBtn { border:none; background:transparent; color:#6b7280; }
+    #pdfCloseBtn { border:none; background:transparent; color:#4b5563; }
 
     #histRefreshBtn { border:none; background:#2563eb; color:#fff; }
     #histCloseBtn { border:none; background:#e5e7eb; color:#374151; }
+
+    /* ── Dark mode: modal PDF & History ── */
+    body.dark-mode .pdf-box { background:#2d2d44; color:#e8e8f0; }
+    body.dark-mode .pdf-box h3,
+    body.dark-mode .pdf-section-title { color:#f5f5ff; }
+    body.dark-mode .pdf-sub,
+    body.dark-mode .pdf-note,
+    body.dark-mode .pdf-hint { color:#c9c9dd; }
+    body.dark-mode .pdf-muted { color:#b0b0d0; }
+    body.dark-mode .pdf-section { border-top-color:#555570; }
+    body.dark-mode .pdf-status { color:#4ade80; }
+    body.dark-mode .pdf-status.err { color:#f87171; }
+    body.dark-mode #pdfQrBox canvas,
+    body.dark-mode #pdfQrBox img { outline-color:#555570; }
+    body.dark-mode #pdfDriveBtn:disabled { background:#3a3a58; color:#b0b0d0; }
+    body.dark-mode #pdfDownloadBtn { background:#3a3a58; color:#e8e8f0; border-color:#555570; }
+    body.dark-mode #pdfCloseBtn { color:#c9c9dd; }
+    body.dark-mode .hist-list { border-color:#555570; }
+    body.dark-mode .hist-item { border-bottom-color:#555570; }
+    body.dark-mode .hist-item:hover { background:#3a3a58; }
+    body.dark-mode .hist-name .n { color:#f5f5ff; }
+    body.dark-mode .hist-name .d { color:#b0b0d0; }
+    body.dark-mode #histCloseBtn { background:#3a3a58; color:#e8e8f0; }
 
     /* ── Lembar ringkasan (offscreen, di-capture html2canvas) ── */
     /* Semua style inline agar tidak bergantung pada Tailwind saat render */
@@ -2288,7 +2317,7 @@ function setPdfStatus(msg, isErr) {
 function openPdfModal(msg) {
   document.getElementById('pdfModal').classList.add('on');
   setPdfStatus(msg || '');
-  document.getElementById('pdfQrBox').innerHTML = '<span style="font-size:12px;color:#9ca3af">Menyiapkan QR code...</span>';
+  document.getElementById('pdfQrBox').innerHTML = '<span class="pdf-hint">Menyiapkan QR code...</span>';
   document.getElementById('pdfDriveBtn').disabled = true;
   document.getElementById('pdfDriveLabel').textContent = 'Simpan ke Drive…';
   document.getElementById('pdfDownloadBtn').style.display = 'none';
@@ -2561,7 +2590,7 @@ function renderAutoPdfList() {
     '<div style="display:flex;gap:6px;align-items:center;font-size:12px">'
     + '<b style="text-transform:capitalize">' + (en.shift === 'malam' ? 'Malam' : 'Pagi') + '</b>'
     + '<span style="font-family:monospace">' + autoPdfWindowLabel(en) + ' WIB</span>'
-    + '<span style="color:#6b7280;font-size:11px">terakhir: ' + (fired[en.id] ? pdfEsc(fired[en.id]) : '—') + '</span>'
+    + '<span class="pdf-muted">terakhir: ' + (fired[en.id] ? pdfEsc(fired[en.id]) : '—') + '</span>'
     + '</div>').join('');
 }
 function checkAutoPdf() {
@@ -2591,8 +2620,8 @@ function ensureAutoOverlayCss() {
     + '#autoOverlay .card{background:#fff;border-radius:14px;padding:26px 34px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4);max-width:90vw}'
     + '#autoOverlay .spin{width:38px;height:38px;margin:0 auto 12px;border-radius:50%;border:4px solid #e5e7eb;border-top-color:#2563eb;animation:autospin 1s linear infinite}'
     + '#autoOverlay .t1{font-size:15px;font-weight:800;color:#111827}'
-    + '#autoOverlay .t2{font-size:12px;color:#6b7280;margin-top:4px}'
-    + '#autoOverlay .tclose{margin-top:12px;font-size:11px;color:#9ca3af;background:none;border:none;cursor:pointer;text-decoration:underline}';
+    + '#autoOverlay .t2{font-size:12px;color:#4b5563;margin-top:4px}'
+    + '#autoOverlay .tclose{margin-top:12px;font-size:11px;color:#4b5563;background:none;border:none;cursor:pointer;text-decoration:underline}';
   document.head.appendChild(st);
 }
 function showAutoOverlay(title, sub) {
@@ -2986,14 +3015,14 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') noteClose();
 <div class="pdf-modal" id="pdfModal">
   <div class="pdf-box">
     <h3>Ringkasan WIP Core (PDF)</h3>
-    <div style="font-size:12px;color:#6b7280;margin-top:2px">PDF otomatis tersimpan di Drive — scan QR dengan HP untuk mengunduh</div>
-    <div style="margin-top:12px;border-top:1px solid #e5e7eb;padding-top:10px;text-align:left">
-      <div style="font-size:12px;font-weight:800;color:#111827;margin-bottom:6px">Generate otomatis (senyap, tanpa QR)</div>
+    <div class="pdf-sub">PDF otomatis tersimpan di Drive — scan QR dengan HP untuk mengunduh</div>
+    <div class="pdf-section">
+      <div class="pdf-section-title">Generate otomatis (senyap, tanpa QR)</div>
       <div id="autoPdfList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px"></div>
-      <div style="font-size:11px;color:#6b7280;margin-top:6px">Jadwal tetap: Pagi 20:00–22:00, Malam 07:30–09:30 WIB (maksimal 2 jam setelah jadwal). Halaman harus terbuka &amp; komputer menyala. Tersimpan ke Drive + catat OEE (device non-tamu). Dilewati bila 11 jam tanpa input (tidak produksi) atau PDF untuk shift+tanggal itu sudah ada di Drive.</div>
+      <div class="pdf-note">Jadwal tetap: Pagi 20:00–22:00, Malam 07:30–09:30 WIB (maksimal 2 jam setelah jadwal). Halaman harus terbuka &amp; komputer menyala. Tersimpan ke Drive + catat OEE (device non-tamu). Dilewati bila 11 jam tanpa input (tidak produksi) atau PDF untuk shift+tanggal itu sudah ada di Drive.</div>
     </div>
     <div id="pdfStatus" class="pdf-status">Menyusun ringkasan...</div>
-    <div id="pdfQrBox"><span style="font-size:12px;color:#9ca3af">Menyiapkan QR code...</span></div>
+    <div id="pdfQrBox"><span class="pdf-hint">Menyiapkan QR code...</span></div>
     <div class="pdf-actions">
       <button id="pdfDriveBtn" disabled><span class="material-symbols-outlined text-base">cloud_upload</span><span id="pdfDriveLabel">Simpan ke Drive…</span></button>
       <a id="pdfDownloadBtn" download="Report Daily Production Core Making.pdf"><span class="material-symbols-outlined text-base">download</span> Unduh di perangkat ini</a>
