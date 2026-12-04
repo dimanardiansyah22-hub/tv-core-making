@@ -154,13 +154,26 @@
         flex-wrap: wrap;
         margin-bottom: 14px;
     }
+    .panel-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .panel-title .material-symbols-outlined {
+        color: #bd0014;
+        font-size: 30px;
+    }
+    html.dark .panel-title .material-symbols-outlined { color: #ff4d5e; }
     .panel-head h2 {
         margin: 0;
         font-family: "Hanken Grotesk", sans-serif;
-        font-size: 21px;
+        font-size: 28px;
+        line-height: 1.15;
         font-weight: 800;
         letter-spacing: -.01em;
+        color: #bd0014;
     }
+    html.dark .panel-head h2 { color: #ff4d5e; }
     .panel-sub {
         margin: 6px 0 0;
         color: var(--secondary);
@@ -456,10 +469,13 @@
     .defect-head h2 {
         margin: 0;
         font-family: "Hanken Grotesk", sans-serif;
-        font-size: 21px;
+        font-size: 28px;
+        line-height: 1.15;
         font-weight: 800;
         letter-spacing: -.01em;
+        color: #bd0014;
     }
+    html.dark .defect-head h2 { color: #ff4d5e; }
     .defect-sub {
         margin: 6px 0 0;
         color: var(--secondary);
@@ -693,8 +709,7 @@
     <section class="content-panel news-panel" id="newsPanel" aria-labelledby="newsPanelTitle">
         <div class="panel-head">
             <div>
-                <div class="eyebrow"><span class="material-symbols-outlined">campaign</span> News</div>
-                <h2 id="newsPanelTitle">News</h2>
+                <div class="panel-title"><span class="material-symbols-outlined">campaign</span><h2 id="newsPanelTitle">News</h2></div>
                 <p class="panel-sub">Berita terbaru dan pengumuman Core Making. Berita yang aktif otomatis tampil sebagai running text di halaman utama.</p>
             </div>
             <div class="count"><span class="material-symbols-outlined" style="font-size:16px">feed</span> <b id="newsCount">0</b> berita</div>
@@ -744,8 +759,7 @@
     <section class="content-panel henkaten-panel" id="henkatenPanel" aria-labelledby="henkatenTitle">
         <div class="panel-head">
             <div>
-                <div class="eyebrow"><span class="material-symbols-outlined">swap_horiz</span> 4M1E</div>
-                <h2 id="henkatenTitle">Henkaten</h2>
+                <div class="panel-title"><span class="material-symbols-outlined">swap_horiz</span><h2 id="henkatenTitle">Henkaten</h2></div>
                 <p class="panel-sub">Aktivitas perubahan 4M1E di Line Core Making.</p>
             </div>
         </div>
@@ -759,8 +773,7 @@
     <section class="defect-panel" id="defectPanel" aria-labelledby="defectTitle">
         <div class="defect-head">
             <div>
-                <div class="eyebrow"><span class="material-symbols-outlined">insights</span> Trend Defect</div>
-                <h2 id="defectTitle">Defect Chart</h2>
+                <div class="panel-title"><span class="material-symbols-outlined">insights</span><h2 id="defectTitle">Defect Chart</h2></div>
                 <p class="defect-sub">Sumber: Dashboard Finishing (QC Gate). Menampilkan defect yang berasal dari line Core Making saja.</p>
             </div>
             <div class="defect-actions">
