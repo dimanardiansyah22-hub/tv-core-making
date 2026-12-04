@@ -13,7 +13,7 @@
 
 const QC_BASE = 'https://qc-gate-production.vercel.app';
 const FALLBACK_CORE = ['Gas Hole', 'Gomi', 'Gyakubari', 'Mejashi', 'Togata Tare', 'Vinning'];
-const WINDOW_DAYS = 14;
+const WINDOW_DAYS = 30;
 
 function normName(s) {
   return String(s == null ? '' : s).trim().replace(/\s+/g, ' ').toLowerCase().replace(/\s+/g, '');
@@ -161,7 +161,7 @@ module.exports = async function handler(req, res) {
 
     /* Endpoint /api/history hanya mengembalikan 10 record terakhir, jadi
        tanggal yang belum tercakup diambil satu per satu dengan ?date=.
-       Tujuannya agar chart selalu punya jendela 14 hari yang utuh. */
+       Tujuannya agar chart selalu punya jendela 30 hari yang utuh. */
     const known = Object.keys(days).sort();
     const anchor = known.length ? known[known.length - 1] : null;
     let list = [];

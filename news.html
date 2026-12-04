@@ -774,7 +774,7 @@
         <div class="defect-head">
             <div>
                 <div class="panel-title"><span class="material-symbols-outlined">insights</span><h2 id="defectTitle">Defect Chart</h2></div>
-                <p class="defect-sub">Sumber: Dashboard Finishing (QC Gate). Menampilkan defect yang berasal dari line Core Making saja.</p>
+                <p class="defect-sub">Sumber: Dashboard Finishing (QC Gate). Menampilkan defect line Core Making selama 30 hari terakhir.</p>
             </div>
             <div class="defect-actions">
                 <span class="defect-updated" id="defectUpdated">Memuat…</span>
@@ -1362,7 +1362,7 @@
     }
 
     function render(payload) {
-        var days = Array.isArray(payload.days) ? payload.days.slice(-14) : [];
+        var days = Array.isArray(payload.days) ? payload.days.slice(-30) : [];
         var totals = {};
         days.forEach(function (day) {
             var d = (day && day.defects && typeof day.defects === 'object') ? day.defects : {};
@@ -1433,7 +1433,10 @@
             });
             var labelY = total > 0 ? (baseY - (total / yMax) * plotH - 7) : (baseY - 7);
             out.push('<text class="bar-total' + (total ? '' : ' zero') + '" x="' + (x + barW / 2) + '" y="' + labelY + '" text-anchor="middle">' + total + '</text>');
-            out.push('<text class="axis-text" x="' + (x + barW / 2) + '" y="' + (baseY + 20) + '" text-anchor="middle">' + esc(fmtDate(day.date)) + '</text>');
+            var labelEvery = n > 20 ? 5 : (n > 14 ? 3 : 1);
+            if (i % labelEvery === 0 || i === n - 1) {
+                out.push('<text class="axis-text" x="' + (x + barW / 2) + '" y="' + (baseY + 20) + '" text-anchor="middle">' + esc(fmtDate(day.date)) + '</text>');
+            }
         });
 
         out.push('<line class="grid-line" x1="' + padL + '" y1="' + baseY + '" x2="' + (W - padR) + '" y2="' + baseY + '"/>');
