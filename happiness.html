@@ -484,6 +484,7 @@ tbody tr:hover{background:rgba(255,255,255,0.02);}
 </style>
 </head>
 <body>
+<script src="skeleton.js"></script>
 
 <div class="grid-tex" aria-hidden="true"></div>
 <div class="amb" aria-hidden="true"><div class="amb-orb"></div></div>
@@ -625,13 +626,13 @@ tbody tr:hover{background:rgba(255,255,255,0.02);}
         </div>
         <div class="pnl">
           <h3><i class="fas fa-table-cells"></i> Ringkasan per Line</h3>
-          <div class="line-scroll" id="tbLine"><div class="loading"><i class="fas fa-circle-notch"></i>Memuat...</div></div>
+          <div class="line-scroll" id="tbLine" data-skeleton="table" data-skeleton-rows="4"><div class="loading"><i class="fas fa-circle-notch"></i>Memuat...</div></div>
         </div>
       </div>
     </div>
     <div class="pnl log-panel">
       <h3><i class="fas fa-list-check"></i> Log Detail Karyawan <span class="log-filter-label" id="logFilterLabel">Semua Mood</span></h3>
-      <div class="tbl-scroll log-full" id="tbLog"><div class="loading"><i class="fas fa-circle-notch"></i>Memuat...</div></div>
+      <div class="tbl-scroll log-full" id="tbLog" data-skeleton="table" data-skeleton-rows="6"><div class="loading"><i class="fas fa-circle-notch"></i>Memuat...</div></div>
     </div>
   </div>
 </section>

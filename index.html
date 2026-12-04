@@ -798,6 +798,7 @@ html.dark ::-webkit-scrollbar-thumb {
 <!-- Keep-Warm: iframe tak terlihat mem-ping backend tiap 10 menit agar
      Apps Script tidak cold start. Ukuran 1x1 px & non-interaktif. -->
 <iframe src="keep-warm.html" style="position:fixed;left:0;top:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;" aria-hidden="true"></iframe>
+<script src="skeleton.js"></script>
 <script src="sync-core.js"></script>
 <script>
         function updateClock() {
@@ -873,7 +874,28 @@ html.dark ::-webkit-scrollbar-thumb {
             const minH = flush
                 ? 'calc(100vh - 64px - var(--ticker-h))'
                 : 'calc(100vh - 80px - var(--ticker-h))';
-            main.innerHTML = `<iframe data-internal="${url.indexOf('http') === 0 ? '0' : '1'}" src="${u.href}" class="w-full h-full border-none" style="min-height:${minH};"></iframe>`;
+            const skHTML = (window.TvcSkeleton && TvcSkeleton.dashboardHTML) ? TvcSkeleton.dashboardHTML() : '';
+            main.innerHTML = `<div class="tvc-sk-frame" style="position:relative;min-height:${minH};">
+                <div class="tvc-sk tvc-sk-iframe" data-tvc-sk-iframe aria-hidden="true">${skHTML}</div>
+                <iframe data-internal="${url.indexOf('http') === 0 ? '0' : '1'}" src="${u.href}" class="w-full h-full border-none" style="min-height:${minH};opacity:0;transition:opacity .35s ease;"></iframe>
+            </div>`;
+            const frameWrap = main.firstElementChild;
+            const skLayer = frameWrap ? frameWrap.querySelector('[data-tvc-sk-iframe]') : null;
+            const frameEl = frameWrap ? frameWrap.querySelector('iframe') : null;
+            let frameRevealed = false;
+            const revealFrame = function () {
+                if (frameRevealed) return;
+                frameRevealed = true;
+                if (frameEl) frameEl.style.opacity = '1';
+                if (skLayer && skLayer.isConnected) {
+                    skLayer.classList.add('tvc-sk-fade');
+                    setTimeout(function () { if (skLayer.isConnected) skLayer.remove(); }, 380);
+                }
+            };
+            if (frameEl) {
+                frameEl.addEventListener('load', revealFrame);
+                setTimeout(revealFrame, 15000);
+            }
             if (url.indexOf('planning-cuti-') === 0) {
                 localStorage.setItem('planning-cuti-last', url);
             }

@@ -687,6 +687,7 @@
   </style>
 </head>
 <body class="p-1 font-sans lg:p-2 bg-surface">
+<script src="skeleton.js"></script>
 <!-- BEGIN: DashboardContainer -->
 <main class="max-w-[1800px] mx-auto space-y-2" data-purpose="dashboard-main-container">
 <!-- BEGIN: HeaderSection -->
@@ -761,7 +762,7 @@
 </div>
 <div class="mt-3 pt-2 border-t border-gray-300">
 <div class="ef-label text-[15px] font-bold uppercase tracking-widest">Line Stop / Mesin</div>
-<div id="machine-list" class="mt-1.5 space-y-1.5 max-h-52 overflow-y-auto"></div>
+<div id="machine-list" class="mt-1.5 space-y-1.5 max-h-52 overflow-y-auto" data-skeleton="list" data-skeleton-rows="5"></div>
 </div>
 <div class="mt-auto pt-2 border-t prod-table">
 <div class="ef-label text-[15px] font-bold uppercase tracking-widest text-center">Planning Produksi</div>
@@ -838,7 +839,7 @@
 <th class="w-20 border-t py-1">ACT</th>
 </tr>
 </thead>
-<tbody></tbody>
+<tbody data-skeleton="table" data-skeleton-rows="9"></tbody>
 
 </table>
 </div>
