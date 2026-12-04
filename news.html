@@ -529,6 +529,7 @@
     .defect-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
     .defect-chart .grid-line { stroke: var(--outline-variant); stroke-width: 1; }
     .defect-chart .axis-text { fill: var(--secondary); font-size: 11px; font-family: "Inter", sans-serif; }
+    .defect-chart .axis-unit { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
     .defect-chart .bar-total { fill: var(--on-surface); font-size: 11px; font-weight: 800; font-family: "JetBrains Mono", monospace; }
     .defect-chart .bar-total.zero { fill: var(--secondary); font-weight: 600; }
     .defect-chart .bar-seg { transition: opacity .15s ease; cursor: default; }
@@ -1338,13 +1339,6 @@
         if (!m) return String(date || '');
         return Number(m[3]) + ' ' + (MONTHS[Number(m[2]) - 1] || '') + ' ' + m[1];
     }
-    function niceMax(v) {
-        if (!isFinite(v) || v <= 5) return 5;
-        var pow = Math.pow(10, Math.floor(Math.log10(v)));
-        var n = v / pow;
-        var m = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10;
-        return m * pow;
-    }
     function fmtNum(n) {
         try { return Number(n).toLocaleString('id-ID', { maximumFractionDigits: 1 }); }
         catch (e) { return String(n); }
@@ -1400,15 +1394,18 @@
         var plotW = W - padL - padR;
         var plotH = H - padT - padB;
         var baseY = padT + plotH;
-        var maxTotal = 1;
+        var maxTotal = 0;
         days.forEach(function (day) { maxTotal = Math.max(maxTotal, Number(day.total) || 0); });
-        var yMax = niceMax(maxTotal);
+        /* Aturan sumbu Y: maksimum = defect terbanyak + 5 unit. */
+        var yMax = maxTotal + 5;
+        if (yMax < 5) yMax = 5;
         var n = days.length;
         var slot = plotW / n;
         var barW = Math.min(56, Math.max(10, slot * 0.58));
         var out = [];
 
         out.push('<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Grafik trend defect Core Making">');
+        out.push('<text class="axis-text axis-unit" x="' + (padL - 8) + '" y="' + (padT - 12) + '" text-anchor="end">unit</text>');
 
         for (var t = 0; t <= 4; t++) {
             var val = yMax * t / 4;
