@@ -172,7 +172,6 @@
 </style>
 </head>
 <body>
-<script src="skeleton.js"></script>
     <a class="backbtn-float" href="mapping-core-red.html" onclick="try{var l=localStorage.getItem('mapping-pekerjaan-last');if(l){this.href=l;}}catch(e){}" title="Kembali ke Mapping Pekerjaan" aria-label="Kembali ke Mapping Pekerjaan">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
     </a>
@@ -191,7 +190,7 @@
 
     <div class="stats" id="stats" style="display:none;"></div>
     <div class="empty" id="no-result" style="display:none;">Tidak ada member dengan nama tersebut.</div>
-    <div class="list" id="list" data-skeleton="list" data-skeleton-rows="6"><div class="loading">Memuat data dari Supabase…</div></div>
+    <div class="list" id="list"><div class="loading">Memuat data dari Supabase…</div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
