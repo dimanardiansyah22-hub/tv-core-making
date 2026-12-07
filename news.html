@@ -997,6 +997,7 @@
                     <select id="hkPurpose" required>
                         <option value="">Pilih tujuan…</option>
                         <option value="Die PC">Die PC</option>
+                        <option value="Ganti Part Mesin">Ganti Part Mesin</option>
                         <option value="Trial">Trial</option>
                         <option value="Member Training">Member Training</option>
                         <option value="Lain-lain">Lain-lain</option>
@@ -1337,7 +1338,7 @@
                 purpose: String(h.purpose || ''),
                 title: String(h.title || '').trim(),
                 start: String(h.start || ''),
-                end: h.purpose === 'Die PC' ? String(h.start || '') : String(h.end || h.start || ''),
+                end: isSingleDatePurpose(h.purpose) ? String(h.start || '') : String(h.end || h.start || ''),
                 pic: String(h.pic || '').trim(),
                 note: String(h.note || h.keterangan || '').trim()
             };
@@ -1460,13 +1461,15 @@
         setHkDialogStatus('', '');
     }
 
-    function isDiePc() {
-        return hkPurposeEl.value === 'Die PC';
+    var HK_SINGLE_DATE = { 'Die PC': true, 'Ganti Part Mesin': true };
+
+    function isSingleDatePurpose(purpose) {
+        return HK_SINGLE_DATE[purpose || ''] === true;
     }
 
-    /* Die PC hanya sehari → tanggal berakhir tidak diperlukan. */
+    /* Die PC & Ganti Part Mesin hanya sehari → tanggal berakhir tidak diperlukan. */
     function syncHkPeriodFields() {
-        var single = isDiePc();
+        var single = isSingleDatePurpose(hkPurposeEl.value);
         hkEndFieldEl.hidden = single;
         hkEndEl.required = !single;
         hkStartFieldEl.classList.toggle('hk-span2', single);
@@ -1532,7 +1535,7 @@
     hkCancelEl.addEventListener('click', closeHenkaten);
     hkPurposeEl.addEventListener('change', syncHkPeriodFields);
     hkStartEl.addEventListener('change', function () {
-        if (isDiePc()) hkEndEl.value = hkStartEl.value;
+        if (isSingleDatePurpose(hkPurposeEl.value)) hkEndEl.value = hkStartEl.value;
     });
     hkDialogEl.addEventListener('click', function (e) {
         if (e.target === hkDialogEl) closeHenkaten();
@@ -1551,7 +1554,7 @@
         var purpose = hkPurposeEl.value;
         var title = hkTitleEl.value.trim();
         var start = hkStartEl.value;
-        var single = purpose === 'Die PC';
+        var single = isSingleDatePurpose(purpose);
         var end = single ? start : hkEndEl.value;
         var pic = hkPicEl.value.trim();
         var note = hkNoteEl.value.trim();
