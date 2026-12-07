@@ -1846,7 +1846,7 @@ html.dark ::-webkit-scrollbar-thumb {
             }
 
             function render() {
-                var all = alerts.concat(henkaten).concat(buildStockStories()).concat(items).filter(function (n) {
+                var all = henkaten.concat(alerts).concat(buildStockStories()).concat(items).filter(function (n) {
                     return n.active !== false;
                 });
                 document.body.classList.add('ticker-on');
