@@ -747,6 +747,19 @@
         white-space: pre-line;
         overflow-wrap: anywhere;
     }
+    .henkaten-more {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 10px 4px 2px;
+        color: var(--secondary);
+        font-size: 12px;
+        line-height: 1.5;
+        text-align: center;
+    }
+    .henkaten-more .material-symbols-outlined { font-size: 17px; color: var(--primary); }
     .henkaten-veil {
         position: fixed;
         inset: 0;
@@ -1112,6 +1125,8 @@
 
     var HK_TYPES = ['Man', 'Machine', 'Material', 'Methode', 'Environment'];
     var HK_COLORS = { Man: '#2563eb', Machine: '#ea580c', Material: '#7c3aed', Methode: '#16a34a', Environment: '#0d9488' };
+    var HK_LIST_LIMIT = 10;      /* kartu yang ditampilkan di daftar */
+    var HK_RETENTION_YEARS = 1;  /* data disimpan di server maksimal 1 tahun */
     var hkItems = [];
     var hkEditingId = null;
 
@@ -1328,7 +1343,14 @@
     }
 
     /* ---------- Henkaten (4M1E) ---------- */
+    function hkRetentionCutoff() {
+        var d = new Date();
+        d.setFullYear(d.getFullYear() - HK_RETENTION_YEARS);
+        return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    }
+
     function cleanHenkaten(list) {
+        var cutoff = hkRetentionCutoff();
         return (Array.isArray(list) ? list : []).filter(function (h) {
             return h && h.title && HK_TYPES.indexOf(h.type) !== -1;
         }).map(function (h) {
@@ -1342,6 +1364,10 @@
                 pic: String(h.pic || '').trim(),
                 note: String(h.note || h.keterangan || '').trim()
             };
+        }).filter(function (h) {
+            /* Retensi 1 tahun: henkaten yang sudah lewat masa simpan dibuang. */
+            var last = h.end || h.start;
+            return !last || last >= cutoff;
         });
     }
 
@@ -1419,7 +1445,7 @@
             return;
         }
 
-        hkGridEl.innerHTML = hkItems.map(function (h) {
+        hkGridEl.innerHTML = hkItems.slice(0, HK_LIST_LIMIT).map(function (h) {
             var type = HK_TYPES.indexOf(h.type) !== -1 ? h.type : 'Man';
             var actions = '';
             if (isAdmin) {
@@ -1446,6 +1472,15 @@
                 (h.note ? '<p class="hk-note">' + esc(h.note) + '</p>' : '') +
             '</article>';
         }).join('');
+
+        if (hkItems.length > HK_LIST_LIMIT) {
+            hkGridEl.innerHTML +=
+                '<div class="henkaten-more">' +
+                    '<span class="material-symbols-outlined">history</span>' +
+                    'Menampilkan ' + HK_LIST_LIMIT + ' dari ' + hkItems.length + ' aktivitas terbaru. ' +
+                    'Data lain tetap tersimpan di server hingga 1 tahun.' +
+                '</div>';
+        }
     }
 
     function resetHenkatenForm() {
