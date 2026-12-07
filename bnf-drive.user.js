@@ -1,10 +1,12 @@
 // ==UserScript==
 // @name         BNF → Drive + QR
 // @namespace    tvc-bnf-drive
-// @version      0.4.0
+// @version      0.5.0
 // @description  Saat "Preview & Print" di bnf-info.vercel.app dipicu, buat PDF (html-to-image+jsPDF, tajam seperti print preview), upload ke Google Drive folder BNF, lalu tampilkan QR unduhan.
 // @author       TV Core Making
 // @match        https://bnf-info.vercel.app/*
+// @updateURL    https://coremaking.web.id/bnf-drive.user.js
+// @downloadURL  https://coremaking.web.id/bnf-drive.user.js
 // @run-at       document-start
 // @grant        none
 // ==/UserScript==
@@ -25,10 +27,27 @@
   var originalPrint = null;
   try { originalPrint = window.print && window.print.bind(window); } catch (e) {}
 
+  // Sumber library berlapis: tanpa cdnjs pun tetap jalan (beberapa jaringan
+  // kantor memblokir cdnjs). Salinan sendiri di coremaking.web.id jadi andalan.
   var CDN = {
-    htmlToImage: 'https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js',
-    jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
-    qrcode: 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'
+    htmlToImage: [
+      'https://coremaking.web.id/vendor/html-to-image.min.js',
+      'https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js',
+      'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.min.js',
+      'https://unpkg.com/html-to-image@1.11.11/dist/html-to-image.js'
+    ],
+    jspdf: [
+      'https://coremaking.web.id/vendor/jspdf.umd.min.js',
+      'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+      'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',
+      'https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js'
+    ],
+    qrcode: [
+      'https://coremaking.web.id/vendor/qrcode.min.js',
+      'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js',
+      'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js',
+      'https://unpkg.com/qrcodejs@1.0.0/qrcode.min.js'
+    ]
   };
 
   /* ---------- Util ---------- */
@@ -62,23 +81,68 @@
   function inject(src) {
     return new Promise(function (res, rej) {
       var s = document.createElement('script');
+      var done = false;
+      var timer = setTimeout(function () {
+        if (done) return;
+        done = true;
+        s.onload = s.onerror = null;
+        rej(new Error('Timeout ' + src));
+      }, 8000);
       s.src = src;
-      s.onload = res;
-      s.onerror = function () { rej(new Error('Gagal memuat ' + src)); };
+      s.onload = function () {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        res();
+      };
+      s.onerror = function () {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        rej(new Error('Gagal memuat ' + src));
+      };
       (document.head || document.documentElement).appendChild(s);
     });
   }
 
-  var loadPromise = null;
-  function ensureLibs() {
-    if (!loadPromise) {
-      loadPromise = Promise.all([
-        window.htmlToImage ? Promise.resolve() : inject(CDN.htmlToImage),
-        window.jspdf ? Promise.resolve() : inject(CDN.jspdf),
-        window.QRCode ? Promise.resolve() : inject(CDN.qrcode)
-      ]);
+  // Coba sumber satu per satu sampai global yang diharapkan tersedia.
+  var libState = {};
+  function loadLib(key, globalName) {
+    if (window[globalName]) return Promise.resolve(true);
+    if (!libState[key]) {
+      var i = 0;
+      function attempt() {
+        if (i >= CDN[key].length) {
+          console.warn('[BNF-Drive] ' + key + ' gagal dimuat dari semua sumber.');
+          return false;
+        }
+        var src = CDN[key][i++];
+        return inject(src).then(function () {
+          if (window[globalName]) return true;
+          return attempt();
+        }).catch(attempt);
+      }
+      libState[key] = attempt();
     }
-    return loadPromise;
+    return libState[key];
+  }
+
+  var pdfPromise = null;
+  function ensurePdfLibs() {
+    if (!pdfPromise) {
+      pdfPromise = Promise.all([
+        loadLib('htmlToImage', 'htmlToImage'),
+        loadLib('jspdf', 'jspdf')
+      ]).then(function (r) {
+        if (!window.jspdf) throw new Error('jsPDF tidak dapat dimuat. Periksa koneksi internet perangkat ini.');
+        return r;
+      });
+    }
+    return pdfPromise;
+  }
+
+  function ensureQrLib() {
+    return loadLib('qrcode', 'QRCode');
   }
 
   /* ---------- Hook window.print (awal + re-assert berkala) ---------- */
@@ -110,7 +174,8 @@
       '<h3 style="margin:0 0 4px;font-size:17px;font-weight:800;color:#111827">BNF → Google Drive</h3>' +
       '<div id="bnfStatus" style="min-height:20px;font-size:13px;font-weight:600;color:#16a34a;margin-top:8px"></div>' +
       '<div id="bnfQr" style="display:flex;align-items:center;justify-content:center;min-height:190px;margin:10px auto 4px"></div>' +
-      '<div id="bnfMeta" style="font-size:11px;color:#6b7280;min-height:14px;margin-bottom:12px"></div>' +
+      '<div id="bnfMeta" style="font-size:11px;color:#6b7280;min-height:14px;margin-bottom:6px"></div>' +
+      '<div id="bnfLinkWrap" style="display:none;margin:0 0 10px;font-size:11px;line-height:1.5"><a id="bnfLink" href="#" target="_blank" rel="noopener" style="color:#2563eb;font-weight:700;word-break:break-all"></a></div>' +
       '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">' +
       '<button id="bnfOpenDrive" style="display:none;border:none;background:#2563eb;color:#fff;border-radius:8px;padding:9px 14px;font-weight:700;font-size:13px;cursor:pointer">Buka Folder Drive</button>' +
       '<button id="bnfDownload" style="display:none;border:1px solid #d1d5db;background:#fff;color:#374151;border-radius:8px;padding:9px 14px;font-weight:700;font-size:13px;cursor:pointer">Unduh di Perangkat Ini</button>' +
@@ -138,6 +203,10 @@
     ensureModal();
     modal.querySelector('#bnfQr').innerHTML = '<span style="font-size:12px;color:#9ca3af">—</span>';
     modal.querySelector('#bnfMeta').textContent = '';
+    modal.querySelector('#bnfLinkWrap').style.display = 'none';
+    var lnk = modal.querySelector('#bnfLink');
+    lnk.textContent = '';
+    lnk.removeAttribute('href');
     modal.querySelector('#bnfOpenDrive').style.display = 'none';
     modal.querySelector('#bnfDownload').style.display = 'none';
     modal.querySelector('#bnfPrintOrig').style.display = isPreview && originalPrint ? 'inline-block' : 'none';
@@ -321,7 +390,7 @@
     showModal();
     setStatus('Menyusun PDF BNF...');
     setTimeout(function () {
-      ensureLibs().then(function () {
+      ensurePdfLibs().then(function () {
         return captureSheetPdf();
       }).then(function (dataUrl) {
         if (!dataUrl) { throw new Error('Lembar tampilan tidak ditemukan'); }
@@ -334,11 +403,59 @@
         // Cadangan: bangun dari data form bila capture gagal.
         var d = null;
         try { d = JSON.parse(localStorage.getItem('bnf_form_data')); } catch (e) {}
-        if (d) { upload(buildDataPdf(d)); return; }
-        setStatus('Gagal membuat PDF: ' + err.message, true);
+        if (d) {
+          try { upload(buildDataPdf(d)); return; }
+          catch (e2) { err = e2; }
+        }
+        setStatus('Gagal membuat PDF: ' + ((err && err.message) || 'tidak diketahui'), true);
         modal.querySelector('#bnfPrintOrig').style.display = isPreview && originalPrint ? 'inline-block' : 'none';
       });
     }, 500);
+  }
+
+  function showLink(link) {
+    var wrap = modal.querySelector('#bnfLinkWrap');
+    var a = modal.querySelector('#bnfLink');
+    a.href = link;
+    a.textContent = link;
+    wrap.style.display = 'block';
+  }
+
+  function renderQr(link) {
+    var box = modal.querySelector('#bnfQr');
+    box.innerHTML = '';
+    function imageFallback() {
+      if (!box) return;
+      var hosts = [
+        'https://api.qrserver.com/v1/create-qr-code/?size=176x176&margin=0&data=',
+        'https://quickchart.io/qr?size=176&text='
+      ];
+      var idx = 0;
+      function next() {
+        if (idx >= hosts.length) {
+          box.innerHTML = '<span style="font-size:12px;color:#b45309;line-height:1.6">QR tidak bisa dibuat di perangkat ini.<br>Gunakan tautan di bawah untuk membuka file.</span>';
+          return;
+        }
+        var img = new Image();
+        img.width = 176; img.height = 176;
+        img.alt = 'QR unduhan';
+        img.style.cssText = 'display:block;border-radius:8px';
+        img.onerror = function () { idx++; next(); };
+        img.src = hosts[idx] + encodeURIComponent(link);
+        box.innerHTML = '';
+        box.appendChild(img);
+      }
+      next();
+    }
+    ensureQrLib().then(function (ok) {
+      if (!ok || typeof window.QRCode !== 'function') { imageFallback(); return; }
+      try {
+        new window.QRCode(box, { text: link, width: 176, height: 176, correctLevel: window.QRCode.CorrectLevel.M });
+      } catch (e) {
+        console.warn('[BNF-Drive] QRCode gagal render:', e && e.message);
+        imageFallback();
+      }
+    }).catch(imageFallback);
   }
 
   function upload(b64) {
@@ -352,10 +469,9 @@
       if (!res || !res.ok) throw new Error((res && res.error) || 'Server menolak');
       var link = 'https://drive.google.com/file/d/' + res.id + '/view';
       setStatus('Tersimpan di Drive ✓');
-      modal.querySelector('#bnfMeta').textContent = res.name + ' — scan QR dari HP untuk mengunduh.';
-      var box = modal.querySelector('#bnfQr');
-      box.innerHTML = '';
-      new window.QRCode(box, { text: link, width: 176, height: 176, correctLevel: window.QRCode.CorrectLevel.M });
+      modal.querySelector('#bnfMeta').textContent = res.name + ' — scan QR dari HP atau buka tautan untuk mengunduh.';
+      showLink(link);
+      renderQr(link);
       modal.querySelector('#bnfOpenDrive').style.display = 'inline-block';
       var dl = modal.querySelector('#bnfDownload');
       var blob;
@@ -396,5 +512,5 @@
   else document.addEventListener('DOMContentLoaded', addFloatingButton);
 
   installPrintHook();
-  console.log('[BNF-Drive] load ok. preview=', isPreview);
+  console.log('[BNF-Drive] v0.5.0 load ok. preview=', isPreview);
 })();
