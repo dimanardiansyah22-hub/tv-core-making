@@ -668,10 +668,10 @@
         line-height: 1.7;
         white-space: pre-line;
     }
-    .henkaten-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-        gap: 16px;
+    .henkaten-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
     }
     .henkaten-actions {
         display: flex;
@@ -679,16 +679,19 @@
         gap: 10px;
         flex-wrap: wrap;
     }
-    .henkaten-card {
+    .henkaten-row {
         position: relative;
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
         background: var(--surface-container-lowest);
         border: 1px solid var(--outline-variant);
-        border-radius: 14px;
-        padding: 16px 18px 15px 22px;
-        box-shadow: 0 8px 24px var(--shadow);
+        border-radius: 12px;
+        padding: 12px 14px 12px 20px;
+        box-shadow: 0 4px 14px var(--shadow);
         overflow: hidden;
     }
-    .henkaten-card::before {
+    .henkaten-row::before {
         content: '';
         position: absolute;
         left: 0; top: 0; bottom: 0;
@@ -696,7 +699,15 @@
         background: var(--hk-color, var(--primary));
         opacity: .9;
     }
-    .henkaten-card .card-top { margin-bottom: 8px; }
+    .hk-main { flex: 1 1 auto; min-width: 0; }
+    .hk-row-head {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        flex-wrap: wrap;
+        margin-bottom: 5px;
+    }
+    .henkaten-row .card-actions { align-self: center; }
     .hk-tags { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
     .hk-type,
     .hk-purpose {
@@ -718,9 +729,9 @@
     .hk-type[data-type="Environment"] { color: #0f766e; background: rgba(13, 148, 136, .10); border-color: rgba(13, 148, 136, .28); }
     .hk-purpose { color: var(--secondary); background: var(--surface-container-low); border-color: var(--outline-variant); }
     .hk-title {
-        margin: 2px 0 10px;
+        margin: 0 0 6px;
         font-family: "Hanken Grotesk", sans-serif;
-        font-size: 16.5px;
+        font-size: 15.5px;
         font-weight: 800;
         line-height: 1.32;
         letter-spacing: -.01em;
@@ -738,8 +749,8 @@
     .hk-meta span { display: inline-flex; align-items: center; gap: 6px; }
     .hk-meta .material-symbols-outlined { font-size: 16px; color: var(--primary); }
     .hk-note {
-        margin: 10px 0 0;
-        padding-top: 9px;
+        margin: 8px 0 0;
+        padding-top: 7px;
         border-top: 1px dashed var(--outline-variant);
         color: var(--secondary);
         font-size: 12.5px;
@@ -748,7 +759,6 @@
         overflow-wrap: anywhere;
     }
     .henkaten-more {
-        grid-column: 1 / -1;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -806,7 +816,7 @@
         gap: 12px;
     }
     .henkaten-form-grid .hk-span2 { grid-column: 1 / -1; }
-    html.dark .henkaten-card { background: var(--surface-container-low); }
+    html.dark .henkaten-row { background: var(--surface-container-low); }
     html.dark .hk-type[data-type="Man"] { color: #8ab4ff; background: rgba(74, 140, 255, .16); border-color: rgba(74, 140, 255, .38); }
     html.dark .hk-type[data-type="Machine"] { color: #ffab7a; background: rgba(251, 146, 60, .16); border-color: rgba(251, 146, 60, .38); }
     html.dark .hk-type[data-type="Material"] { color: #c4a6ff; background: rgba(167, 139, 250, .16); border-color: rgba(167, 139, 250, .38); }
@@ -858,7 +868,7 @@
     @media (max-width: 640px) {
         body { padding: 10px 12px 14px; }
         .news-grid { grid-template-columns: 1fr; }
-        .henkaten-grid { grid-template-columns: 1fr; }
+        .henkaten-row { gap: 8px; padding-right: 10px; }
         .henkaten-form-grid { grid-template-columns: 1fr; }
         .henkaten-form-grid .hk-span2 { grid-column: auto; }
         .henkaten-veil { padding: 12px; align-items: flex-start; }
@@ -944,7 +954,7 @@
                 </button>
             </div>
         </div>
-        <div class="henkaten-grid" id="henkatenGrid"></div>
+        <div class="henkaten-list" id="henkatenGrid"></div>
     </section>
 
     <section class="defect-panel" id="defectPanel" aria-labelledby="defectTitle">
@@ -1456,20 +1466,20 @@
                     '</div>';
             }
             var period = hkPeriod(h);
-            return '<article class="henkaten-card" style="--hk-color:' + (HK_COLORS[type] || 'var(--primary)') + '">' +
-                '<div class="card-top">' +
-                    '<div class="hk-tags">' +
+            return '<article class="henkaten-row" style="--hk-color:' + (HK_COLORS[type] || 'var(--primary)') + '">' +
+                '<div class="hk-main">' +
+                    '<div class="hk-row-head">' +
                         '<span class="hk-type" data-type="' + type + '">' + type + '</span>' +
                         (h.purpose ? '<span class="hk-purpose">' + esc(h.purpose) + '</span>' : '') +
                     '</div>' +
-                    actions +
+                    '<h3 class="hk-title">' + esc(h.title) + '</h3>' +
+                    '<div class="hk-meta">' +
+                        (period ? '<span><span class="material-symbols-outlined">date_range</span>' + esc(period) + '</span>' : '') +
+                        (h.pic ? '<span><span class="material-symbols-outlined">person</span>' + esc(h.pic) + '</span>' : '') +
+                    '</div>' +
+                    (h.note ? '<p class="hk-note">' + esc(h.note) + '</p>' : '') +
                 '</div>' +
-                '<h3 class="hk-title">' + esc(h.title) + '</h3>' +
-                '<div class="hk-meta">' +
-                    (period ? '<span><span class="material-symbols-outlined">date_range</span>' + esc(period) + '</span>' : '') +
-                    (h.pic ? '<span><span class="material-symbols-outlined">person</span>' + esc(h.pic) + '</span>' : '') +
-                '</div>' +
-                (h.note ? '<p class="hk-note">' + esc(h.note) + '</p>' : '') +
+                actions +
             '</article>';
         }).join('');
 
