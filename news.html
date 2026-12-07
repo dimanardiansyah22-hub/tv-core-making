@@ -979,11 +979,11 @@
                     <label for="hkTitle">Judul Henkaten</label>
                     <input id="hkTitle" type="text" maxlength="120" placeholder="Contoh: Penggantian nozzle mesin ICM 009" required>
                 </div>
-                <div class="field">
+                <div class="field" id="hkStartField">
                     <label for="hkStart">Tanggal mulai</label>
                     <input id="hkStart" type="date" required>
                 </div>
-                <div class="field">
+                <div class="field" id="hkEndField">
                     <label for="hkEnd">Tanggal berakhir</label>
                     <input id="hkEnd" type="date" required>
                 </div>
@@ -1068,7 +1068,9 @@
     var hkPurposeEl = document.getElementById('hkPurpose');
     var hkTitleEl = document.getElementById('hkTitle');
     var hkStartEl = document.getElementById('hkStart');
+    var hkStartFieldEl = document.getElementById('hkStartField');
     var hkEndEl = document.getElementById('hkEnd');
+    var hkEndFieldEl = document.getElementById('hkEndField');
     var hkPicEl = document.getElementById('hkPic');
     var hkStatusEl = document.getElementById('henkatenStatus');
     var hkSubmitEl = document.getElementById('henkatenSubmit');
@@ -1303,7 +1305,7 @@
                 purpose: String(h.purpose || ''),
                 title: String(h.title || '').trim(),
                 start: String(h.start || ''),
-                end: String(h.end || h.start || ''),
+                end: h.purpose === 'Die PC' ? String(h.start || '') : String(h.end || h.start || ''),
                 pic: String(h.pic || '').trim()
             };
         });
@@ -1418,9 +1420,23 @@
         hkPurposeEl.value = '';
         hkStartEl.value = todayStr();
         hkEndEl.value = todayStr();
+        syncHkPeriodFields();
         hkDialogTitleEl.textContent = 'Tambah Henkaten';
         hkSubmitEl.innerHTML = '<span class="material-symbols-outlined">save</span> Simpan';
         setHkDialogStatus('', '');
+    }
+
+    function isDiePc() {
+        return hkPurposeEl.value === 'Die PC';
+    }
+
+    /* Die PC hanya sehari → tanggal berakhir tidak diperlukan. */
+    function syncHkPeriodFields() {
+        var single = isDiePc();
+        hkEndFieldEl.hidden = single;
+        hkEndEl.required = !single;
+        hkStartFieldEl.classList.toggle('hk-span2', single);
+        if (single) hkEndEl.value = hkStartEl.value || todayStr();
     }
 
     function openHenkaten(item) {
@@ -1433,6 +1449,7 @@
             hkStartEl.value = item.start || '';
             hkEndEl.value = item.end || item.start || '';
             hkPicEl.value = item.pic || '';
+            syncHkPeriodFields();
             hkDialogTitleEl.textContent = 'Edit Henkaten';
             hkSubmitEl.innerHTML = '<span class="material-symbols-outlined">save</span> Perbarui';
         }
@@ -1478,6 +1495,10 @@
 
     hkCloseEl.addEventListener('click', closeHenkaten);
     hkCancelEl.addEventListener('click', closeHenkaten);
+    hkPurposeEl.addEventListener('change', syncHkPeriodFields);
+    hkStartEl.addEventListener('change', function () {
+        if (isDiePc()) hkEndEl.value = hkStartEl.value;
+    });
     hkDialogEl.addEventListener('click', function (e) {
         if (e.target === hkDialogEl) closeHenkaten();
     });
@@ -1495,13 +1516,14 @@
         var purpose = hkPurposeEl.value;
         var title = hkTitleEl.value.trim();
         var start = hkStartEl.value;
-        var end = hkEndEl.value;
+        var single = purpose === 'Die PC';
+        var end = single ? start : hkEndEl.value;
         var pic = hkPicEl.value.trim();
-        if (!type || !purpose || !title || !start || !end || !pic) {
+        if (!type || !purpose || !title || !start || !pic || (!single && !end)) {
             setHkDialogStatus('Semua kolom wajib diisi.', 'err');
             return;
         }
-        if (end < start) {
+        if (!single && end < start) {
             setHkDialogStatus('Tanggal berakhir tidak boleh sebelum tanggal mulai.', 'err');
             return;
         }
