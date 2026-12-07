@@ -145,6 +145,7 @@
       font-size: 14px !important;
     }
 
+    #machine-list { min-height: 112px; }
     .ef-panel .ef-value { color: #111827; }
     .ef-panel .ef-label { color: #6b7280; }
     .ef-panel .ef-bar-track { background: #f3f4f6; }
@@ -722,7 +723,7 @@
 <!-- BEGIN: MainTable -->
 <div class="flex gap-2 items-stretch" data-purpose="table-wrap">
 <aside class="ef-panel hidden xl:flex w-56 shrink-0 bg-white rounded-lg shadow-tv overflow-y-auto" data-purpose="efficiency-panel">
-<div class="w-full p-2.5 flex flex-col">
+<div class="w-full p-2.5 flex flex-col min-h-0 h-full">
 <div class="text-center">
 <div class="ef-label text-[15px] font-bold uppercase tracking-widest">OEE</div>
 <div id="oee-value" class="ef-value text-3xl font-black mt-1 leading-none">0%</div>
@@ -759,11 +760,11 @@
 </div>
 </div>
 </div>
-<div class="mt-3 pt-2 border-t border-gray-300">
-<div class="ef-label text-[15px] font-bold uppercase tracking-widest">Line Stop / Mesin</div>
-<div id="machine-list" class="mt-1.5 space-y-1.5 max-h-52 overflow-y-auto"></div>
+<div class="mt-3 pt-2 border-t border-gray-300 flex-1 min-h-[150px] flex flex-col">
+<div class="ef-label text-[15px] font-bold uppercase tracking-widest shrink-0">Line Stop / Mesin</div>
+<div id="machine-list" class="mt-1.5 space-y-1.5 flex-1 min-h-[112px] overflow-y-auto"></div>
 </div>
-<div class="mt-auto pt-2 border-t prod-table">
+<div class="pt-2 border-t prod-table shrink-0">
 <div class="ef-label text-[15px] font-bold uppercase tracking-widest text-center">Planning Produksi</div>
 <div class="flex gap-2 mt-1.5">
 <button type="button" id="btn-ratio" onclick="userSetPlanMode('ratio')" class="btn-wip-dd active" title="Mode hitung: Actual 1TR + Actual 2TR digabung (ratio)">Ratio</button>
