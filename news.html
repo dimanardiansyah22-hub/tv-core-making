@@ -817,6 +817,35 @@
         text-align: center;
     }
     .henkaten-more .material-symbols-outlined { font-size: 17px; color: var(--primary); }
+    .henkaten-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 10px 2px 2px;
+    }
+    .henkaten-foot .henkaten-more { padding: 0; justify-content: flex-start; text-align: left; }
+    .hk-pager { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+    .hk-page-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 30px;
+        padding: 0 11px;
+        border: 1px solid var(--outline-variant);
+        border-radius: 999px;
+        background: var(--surface-container-lowest);
+        color: var(--on-surface-variant);
+        font: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    .hk-page-btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+    .hk-page-btn:disabled { opacity: .45; cursor: default; }
+    .hk-page-btn .material-symbols-outlined { font-size: 16px; }
+    .hk-page-info { font-size: 12px; font-weight: 700; color: var(--secondary); white-space: nowrap; }
     .henkaten-veil {
         position: fixed;
         inset: 0;
@@ -1017,7 +1046,18 @@
                 <tbody id="henkatenGrid"></tbody>
             </table>
         </div>
-        <div class="henkaten-more" id="henkatenMore" hidden></div>
+        <div class="henkaten-foot" id="henkatenFoot" hidden>
+            <div class="henkaten-more" id="henkatenMore"></div>
+            <div class="hk-pager" id="henkatenPager">
+                <button class="hk-page-btn" type="button" id="hkPrev" aria-label="Halaman sebelumnya">
+                    <span class="material-symbols-outlined">chevron_left</span> Sebelumnya
+                </button>
+                <span class="hk-page-info" id="hkPageInfo"></span>
+                <button class="hk-page-btn" type="button" id="hkNext" aria-label="Halaman berikutnya">
+                    Berikutnya <span class="material-symbols-outlined">chevron_right</span>
+                </button>
+            </div>
+        </div>
     </section>
 
     <section class="defect-panel" id="defectPanel" aria-labelledby="defectTitle">
@@ -1176,6 +1216,11 @@
     var HK_LS_KEY = 'tvcm-henkaten';
     var hkGridEl = document.getElementById('henkatenGrid');
     var hkMoreEl = document.getElementById('henkatenMore');
+    var hkFootEl = document.getElementById('henkatenFoot');
+    var hkPagerEl = document.getElementById('henkatenPager');
+    var hkPageInfoEl = document.getElementById('hkPageInfo');
+    var hkPrevEl = document.getElementById('hkPrev');
+    var hkNextEl = document.getElementById('hkNext');
     var hkSearchEl = document.getElementById('henkatenSearch');
     var hkSearchClearEl = document.getElementById('henkatenSearchClear');
     var hkAddEl = document.getElementById('henkatenAdd');
@@ -1199,11 +1244,11 @@
 
     var HK_TYPES = ['Man', 'Machine', 'Material', 'Methode', 'Environment'];
     var HK_COLORS = { Man: '#2563eb', Machine: '#ea580c', Material: '#7c3aed', Methode: '#16a34a', Environment: '#0d9488' };
-    var HK_LIST_LIMIT = 10;      /* kartu yang ditampilkan di daftar */
-    var HK_SEARCH_LIMIT = 100;    /* maksimal baris saat mode pencarian */
+    var HK_PAGE_SIZE = 10;       /* jumlah baris per halaman list up */
     var HK_RETENTION_YEARS = 1;  /* data disimpan di server maksimal 1 tahun */
     var hkItems = [];
     var hkQuery = '';
+    var hkPage = 1;
     var hkEditingId = null;
 
     var items = [];
@@ -1549,16 +1594,22 @@
         return b ? (a + ' – ' + b) : a;
     }
 
-    function showHkMore(text) {
-        if (!hkMoreEl) return;
-        hkMoreEl.innerHTML = '<span class="material-symbols-outlined">history</span>' + text;
-        hkMoreEl.hidden = false;
-    }
-
-    function hideHkMore() {
-        if (!hkMoreEl) return;
-        hkMoreEl.hidden = true;
-        hkMoreEl.textContent = '';
+    function renderHkFoot(from, to, total, searching, pages) {
+        if (!hkFootEl || !hkMoreEl) return;
+        if (!total) {
+            hkFootEl.hidden = true;
+            hkMoreEl.textContent = '';
+            return;
+        }
+        hkFootEl.hidden = false;
+        hkMoreEl.innerHTML = '<span class="material-symbols-outlined">' +
+            (searching ? 'search' : 'history') + '</span>Menampilkan ' +
+            from + '–' + to + ' dari ' + total +
+            (searching ? ' hasil untuk “' + esc(hkQuery) + '”' : ' aktivitas') + '.';
+        if (hkPagerEl) hkPagerEl.hidden = pages <= 1;
+        if (hkPageInfoEl) hkPageInfoEl.textContent = 'Halaman ' + hkPage + ' dari ' + pages;
+        if (hkPrevEl) hkPrevEl.disabled = hkPage <= 1;
+        if (hkNextEl) hkNextEl.disabled = hkPage >= pages;
     }
 
     /* Kata kunci pencarian: judul, keterangan, PIC, jenis, tujuan, periode. */
@@ -1581,10 +1632,12 @@
     }
 
     function renderHenkaten() {
-        hideHkMore();
         var list = hkFiltered();
         var searching = !!hkQuery;
-        if (!list.length) {
+        var total = list.length;
+        var pages = Math.max(1, Math.ceil(total / HK_PAGE_SIZE));
+        if (!total) {
+            if (hkFootEl) hkFootEl.hidden = true;
             if (searching) {
                 hkGridEl.innerHTML =
                     '<tr><td colspan="6" class="hk-empty-cell">' +
@@ -1610,7 +1663,10 @@
             return;
         }
 
-        var shown = list.slice(0, searching ? HK_SEARCH_LIMIT : HK_LIST_LIMIT);
+        if (hkPage > pages) hkPage = pages;
+        if (hkPage < 1) hkPage = 1;
+        var from = (hkPage - 1) * HK_PAGE_SIZE;
+        var shown = list.slice(from, from + HK_PAGE_SIZE);
         hkGridEl.innerHTML = shown.map(function (h) {
             var type = HK_TYPES.indexOf(h.type) !== -1 ? h.type : 'Man';
             var actions = '';
@@ -1635,16 +1691,7 @@
             '</tr>';
         }).join('');
 
-        if (searching) {
-            showHkMore('Menampilkan ' + shown.length + ' dari ' + list.length +
-                ' hasil untuk “' + esc(hkQuery) + '”.');
-        } else if (hkItems.length > HK_LIST_LIMIT) {
-            showHkMore(
-                'Menampilkan ' + HK_LIST_LIMIT + ' dari ' + hkItems.length + ' aktivitas terbaru. ' +
-                'Gunakan kolom pencarian untuk menemukan aktivitas lain. ' +
-                'Data tetap tersimpan di server hingga 1 tahun.'
-            );
-        }
+        renderHkFoot(from + 1, from + shown.length, total, searching, pages);
     }
 
     function resetHenkatenForm() {
@@ -1733,6 +1780,7 @@
     function applyHkSearch() {
         hkQuery = hkSearchEl ? hkSearchEl.value.trim() : '';
         if (hkSearchClearEl) hkSearchClearEl.hidden = !hkQuery;
+        hkPage = 1;
         renderHenkaten();
     }
 
@@ -1751,6 +1799,19 @@
             hkSearchEl.value = '';
             applyHkSearch();
             hkSearchEl.focus();
+        });
+    }
+    if (hkPrevEl) {
+        hkPrevEl.addEventListener('click', function () {
+            if (hkPage <= 1) return;
+            hkPage--;
+            renderHenkaten();
+        });
+    }
+    if (hkNextEl) {
+        hkNextEl.addEventListener('click', function () {
+            hkPage++;
+            renderHenkaten();
         });
     }
 
@@ -1811,7 +1872,7 @@
             updatedAt: Date.now()
         };
         if (idx >= 0) hkItems[idx] = item;
-        else hkItems.push(item);
+        else { hkItems.push(item); hkPage = 1; }
         hkItems = sortHenkaten(cleanHenkaten(hkItems));
         renderHenkaten();
         closeHenkaten();
