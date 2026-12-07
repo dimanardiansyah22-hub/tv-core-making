@@ -1383,7 +1383,8 @@
                 end: isSingleDatePurpose(h.purpose) ? String(h.start || '') : String(h.end || h.start || ''),
                 pic: String(h.pic || '').trim(),
                 note: String(h.note || h.keterangan || '').trim(),
-                createdAt: Number(h.createdAt) || 0
+                createdAt: Number(h.createdAt) || 0,
+                updatedAt: Number(h.updatedAt) || 0
             };
         }).filter(function (h) {
             /* Retensi 1 tahun: henkaten yang sudah lewat masa simpan dibuang. */
@@ -1408,6 +1409,48 @@
         return null;
     }
 
+    function hkStamp(v) {
+        var t = v ? Date.parse(v) : 0;
+        return isNaN(t) ? 0 : t;
+    }
+
+    /* Gabungkan data lokal & server per item.
+       Tujuan: data server yang masih versi lama tidak menimpa perubahan lokal
+       (khususnya Keterangan) sehingga isi tabel tidak berkedip hilang/muncul. */
+    function mergeHenkaten(localList, remoteList, remoteStamp, localDirty) {
+        var remote = cleanHenkaten(remoteList);
+        var stamp = Number(remoteStamp) || 0;
+        var byId = {};
+        remote.forEach(function (h) { byId[h.id] = h; });
+
+        var out = [];
+        var seen = {};
+        cleanHenkaten(localList).forEach(function (l) {
+            var r = byId[l.id];
+            if (!r) {
+                /* Item lokal yang belum ada di snapshot server.
+                   Simpan bila belum tersinkron atau lebih baru dari snapshot server. */
+                if (localDirty || (l.updatedAt && (!stamp || l.updatedAt > stamp))) out.push(l);
+                return;
+            }
+            seen[l.id] = 1;
+            var lt = l.updatedAt || 0;
+            var rt = r.updatedAt || 0;
+            if (lt > rt) {
+                /* Versi lokal lebih baru: pertahankan, termasuk keterangannya. */
+                r = l;
+            } else if (lt === rt && l.note && !r.note) {
+                /* Data lama tanpa penanda waktu: jangan buang keterangan yang ada. */
+                r.note = l.note;
+            }
+            out.push(r);
+        });
+        remote.forEach(function (r) {
+            if (!seen[r.id]) out.push(r);
+        });
+        return sortHenkaten(out);
+    }
+
     function readLocalHk() {
         try {
             var raw = localStorage.getItem(HK_LS_KEY);
@@ -1423,11 +1466,11 @@
         } catch (e) { return null; }
     }
 
-    function writeLocalHk(synced) {
+    function writeLocalHk(synced, stamp) {
         try {
             localStorage.setItem(HK_LS_KEY, JSON.stringify({
                 items: hkItems,
-                savedAt: Date.now(),
+                savedAt: Number(stamp) || Date.now(),
                 synced: !!synced
             }));
         } catch (e) {}
@@ -1645,7 +1688,10 @@
             pic: pic,
             note: note,
             /* Waktu input dipakai running text: Die PC / Ganti Part Mesin tampil 48 jam. */
-            createdAt: (idx >= 0 && hkItems[idx].createdAt) ? hkItems[idx].createdAt : Date.now()
+            createdAt: (idx >= 0 && hkItems[idx].createdAt) ? hkItems[idx].createdAt : Date.now(),
+            /* Waktu ubah dipakai saat menggabungkan data lokal & server agar
+               keterangan (note) tidak hilang tertimpa data server yang lebih lama. */
+            updatedAt: Date.now()
         };
         if (idx >= 0) hkItems[idx] = item;
         else hkItems.push(item);
@@ -1766,11 +1812,17 @@
                 return false;
             }
             var hkRemote = extractHenkaten(r.data);
-            var hkLocal = readLocalHk();
-            if (hkRemote && !(hkLocal && hkLocal.synced === false)) {
-                hkItems = sortHenkaten(cleanHenkaten(hkRemote));
-                writeLocalHk(true);
-                renderHenkaten();
+            if (hkRemote) {
+                var hkLocal = readLocalHk();
+                var dirty = !!(hkLocal && hkLocal.synced === false);
+                var remoteStamp = hkStamp(r.data && (r.data.updatedAt ||
+                    (r.data.data && r.data.data.updatedAt)));
+                var beforeHk = JSON.stringify(hkItems);
+                hkItems = mergeHenkaten(hkItems, hkRemote, remoteStamp, dirty);
+                if (JSON.stringify(hkItems) !== beforeHk) {
+                    writeLocalHk(!dirty, remoteStamp || Date.now());
+                    renderHenkaten();
+                }
             }
             if (editing < 0) {
                 applyData(list);
@@ -1896,7 +1948,11 @@
     window.addEventListener('storage', function (e) {
         if (e.key === HK_LS_KEY) {
             var hkLocal = readLocalHk();
-            if (hkLocal) { hkItems = hkLocal.items; renderHenkaten(); }
+            if (hkLocal) {
+                var beforeHk = JSON.stringify(hkItems);
+                hkItems = mergeHenkaten(hkItems, hkLocal.items, hkLocal.savedAt, hkLocal.synced === false);
+                if (JSON.stringify(hkItems) !== beforeHk) renderHenkaten();
+            }
             return;
         }
         if (e.key !== LS_KEY || editing >= 0) return;
@@ -1909,7 +1965,11 @@
         var local = readLocal();
         if (local) applyData(local.items);
         var hkLocal = readLocalHk();
-        if (hkLocal) { hkItems = hkLocal.items; renderHenkaten(); }
+        if (hkLocal) {
+            var beforeHk = JSON.stringify(hkItems);
+            hkItems = mergeHenkaten(hkItems, hkLocal.items, hkLocal.savedAt, hkLocal.synced === false);
+            if (JSON.stringify(hkItems) !== beforeHk) renderHenkaten();
+        }
         loadFromServer(true);
     });
 

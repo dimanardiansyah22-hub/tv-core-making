@@ -1299,7 +1299,9 @@ html.dark ::-webkit-scrollbar-thumb {
                         start: String(h.start || ''),
                         end: String(h.end || h.start || ''),
                         pic: String(h.pic || '').trim(),
-                        createdAt: Number(h.createdAt) || 0
+                        note: String(h.note || h.keterangan || '').trim(),
+                        createdAt: Number(h.createdAt) || 0,
+                        updatedAt: Number(h.updatedAt) || 0
                     };
                 });
             }
@@ -1322,6 +1324,40 @@ html.dark ::-webkit-scrollbar-thumb {
                 var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
                 if (!m) return 0;
                 return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
+            }
+
+            function hkStamp(v) {
+                var t = v ? Date.parse(v) : 0;
+                return isNaN(t) ? 0 : t;
+            }
+
+            /* Gabungkan data lokal & server per item: snapshot server yang masih
+               lama tidak boleh menimpa perubahan lokal (mis. Keterangan). */
+            function mergeHenkaten(localList, remoteList, remoteStamp, localDirty) {
+                var remote = cleanHenkaten(remoteList);
+                var stamp = Number(remoteStamp) || 0;
+                var byId = {};
+                remote.forEach(function (h) { byId[h.id] = h; });
+
+                var out = [];
+                var seen = {};
+                cleanHenkaten(localList).forEach(function (l) {
+                    var r = byId[l.id];
+                    if (!r) {
+                        if (localDirty || (l.updatedAt && (!stamp || l.updatedAt > stamp))) out.push(l);
+                        return;
+                    }
+                    seen[l.id] = 1;
+                    var lt = l.updatedAt || 0;
+                    var rt = r.updatedAt || 0;
+                    if (lt > rt) r = l;
+                    else if (lt === rt && l.note && !r.note) r.note = l.note;
+                    out.push(r);
+                });
+                remote.forEach(function (r) {
+                    if (!seen[r.id]) out.push(r);
+                });
+                return out;
             }
 
             var HK_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
@@ -1956,16 +1992,21 @@ html.dark ::-webkit-scrollbar-thumb {
                     else if (data && data.data && Array.isArray(data.data.henkaten)) hkList = data.data.henkaten;
                     if (hkList) {
                         var nowHk = readLocalHenkaten();
-                        if (!(nowHk && nowHk.synced === false)) {
-                            setHenkaten(hkList);
-                            try {
+                        var dirty = !!(nowHk && nowHk.synced === false);
+                        var stamp = hkStamp(data && (data.updatedAt ||
+                            (data.data && data.data.updatedAt)));
+                        var merged = mergeHenkaten(nowHk ? nowHk.items : [], hkList, stamp, dirty);
+                        setHenkaten(merged);
+                        try {
+                            if (!nowHk || JSON.stringify(merged) !== JSON.stringify(nowHk.items) ||
+                                nowHk.synced === false) {
                                 localStorage.setItem(HK_LS_KEY, JSON.stringify({
-                                    items: cleanHenkaten(hkList),
-                                    savedAt: Date.now(),
-                                    synced: true
+                                    items: merged,
+                                    savedAt: stamp || Date.now(),
+                                    synced: !dirty
                                 }));
-                            } catch (e) {}
-                        }
+                            }
+                        } catch (e) {}
                     }
                     var list = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : null);
                     if (!list) return false;
