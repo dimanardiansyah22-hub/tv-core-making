@@ -1382,7 +1382,8 @@
                 start: String(h.start || ''),
                 end: isSingleDatePurpose(h.purpose) ? String(h.start || '') : String(h.end || h.start || ''),
                 pic: String(h.pic || '').trim(),
-                note: String(h.note || h.keterangan || '').trim()
+                note: String(h.note || h.keterangan || '').trim(),
+                createdAt: Number(h.createdAt) || 0
             };
         }).filter(function (h) {
             /* Retensi 1 tahun: henkaten yang sudah lewat masa simpan dibuang. */
@@ -1628,6 +1629,12 @@
             setHkDialogStatus('Tanggal berakhir tidak boleh sebelum tanggal mulai.', 'err');
             return;
         }
+        var idx = -1;
+        if (hkEditingId) {
+            for (var i = 0; i < hkItems.length; i++) {
+                if (hkItems[i].id === hkEditingId) { idx = i; break; }
+            }
+        }
         var item = {
             id: hkEditingId || ('hk_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7)),
             type: type,
@@ -1636,14 +1643,10 @@
             start: start,
             end: end,
             pic: pic,
-            note: note
+            note: note,
+            /* Waktu input dipakai running text: Die PC / Ganti Part Mesin tampil 48 jam. */
+            createdAt: (idx >= 0 && hkItems[idx].createdAt) ? hkItems[idx].createdAt : Date.now()
         };
-        var idx = -1;
-        if (hkEditingId) {
-            for (var i = 0; i < hkItems.length; i++) {
-                if (hkItems[i].id === hkEditingId) { idx = i; break; }
-            }
-        }
         if (idx >= 0) hkItems[idx] = item;
         else hkItems.push(item);
         hkItems = sortHenkaten(cleanHenkaten(hkItems));

@@ -526,6 +526,7 @@ html.dark ::-webkit-scrollbar-thumb {
         }
         #newsTicker .nt-tag.warn { color: #3d2600; background: #fbbf24; }
         #newsTicker .nt-tag.ng { color: #ffffff; background: #dc2626; }
+        #newsTicker .nt-tag.hk { color: var(--on-primary); background: var(--primary); }
         #newsTicker .nt-item.stock-up .nt-stock-move,
         #newsTicker .nt-stock.stock-up .nt-stock-move { color: #dc2626; }
         #newsTicker .nt-item.stock-down .nt-stock-move,
@@ -1272,6 +1273,99 @@ html.dark ::-webkit-scrollbar-thumb {
                 } catch (e) { return null; }
             }
 
+            /* ── Henkaten 4M1E di running text ────────────────────────────
+               Die PC & Ganti Part Mesin tampil 48 jam setelah input,
+               tujuan lain tampil sampai tanggal berakhir henkaten. */
+            var HK_LS_KEY = 'tvcm-henkaten';
+            var HK_SINGLE_DATE = { 'Die PC': 1, 'Ganti Part Mesin': 1 };
+            var HK_TTL_MS = 48 * 60 * 60 * 1000;
+            var henkaten = [];
+            var hkSig = '';
+
+            function cleanHenkaten(list) {
+                return (Array.isArray(list) ? list : []).filter(function (h) {
+                    return h && String(h.title || '').trim();
+                }).map(function (h) {
+                    return {
+                        id: String(h.id || ''),
+                        type: String(h.type || ''),
+                        purpose: String(h.purpose || ''),
+                        title: String(h.title || '').trim(),
+                        start: String(h.start || ''),
+                        end: String(h.end || h.start || ''),
+                        pic: String(h.pic || '').trim(),
+                        createdAt: Number(h.createdAt) || 0
+                    };
+                });
+            }
+
+            function readLocalHenkaten() {
+                try {
+                    var raw = localStorage.getItem(HK_LS_KEY);
+                    if (!raw) return null;
+                    var v = JSON.parse(raw);
+                    var list = Array.isArray(v) ? v : (v && Array.isArray(v.items) ? v.items : null);
+                    if (!list) return null;
+                    return {
+                        items: cleanHenkaten(list),
+                        synced: Array.isArray(v) || v.synced !== false
+                    };
+                } catch (e) { return null; }
+            }
+
+            function hkTime(s) {
+                var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
+                if (!m) return 0;
+                return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
+            }
+
+            function hkCreatedAt(h) {
+                if (h.createdAt) return h.createdAt;
+                /* Data lama belum punya waktu input: pakai tanggal mulai 00:00. */
+                return hkTime(h.start);
+            }
+
+            function hkVisible(h, now) {
+                if (HK_SINGLE_DATE[h.purpose]) {
+                    var born = hkCreatedAt(h);
+                    return !born || now <= born + HK_TTL_MS;
+                }
+                var end = hkTime(h.end || h.start);
+                if (!end) return true;
+                return now <= end + (24 * 60 * 60 * 1000) - 1; /* sampai akhir hari */
+            }
+
+            function buildHenkatenStories(list) {
+                var now = Date.now();
+                return cleanHenkaten(list).filter(function (h) {
+                    return hkVisible(h, now);
+                }).map(function (h) {
+                    var period = h.start && h.end && h.end !== h.start
+                        ? h.start + ' s/d ' + h.end
+                        : (h.start || '');
+                    return {
+                        date: '',
+                        active: true,
+                        kind: 'henkaten',
+                        text: 'Henkaten ' + h.type + ': ' + h.title +
+                            (h.pic ? ' — PIC ' + h.pic : ''),
+                        title: 'Henkaten ' + h.type +
+                            (h.purpose ? ' • ' + h.purpose : '') +
+                            (period ? ' • ' + period : '') +
+                            (h.pic ? ' • PIC ' + h.pic : '')
+                    };
+                });
+            }
+
+            function setHenkaten(list) {
+                var next = buildHenkatenStories(list);
+                var sig = JSON.stringify(next);
+                if (sig === hkSig) return;
+                hkSig = sig;
+                henkaten = next;
+                render();
+            }
+
             /* ── Notice Warning/NG dari menu Pergantian Part ── */
             var ALERT_RANK = { over: 0, crit: 1, warn: 2 };
 
@@ -1649,6 +1743,7 @@ html.dark ::-webkit-scrollbar-thumb {
                 if (kind === 'over') tag = '<span class="nt-tag ng">NG</span>';
                 else if (kind === 'crit') tag = '<span class="nt-tag ng">KRITIS</span>';
                 else if (kind === 'warn') tag = '<span class="nt-tag warn">WARNING</span>';
+                else if (kind === 'henkaten') tag = '<span class="nt-tag hk">HENKATEN</span>';
                 return '<span class="nt-item ' + kind + '"' + title + '>' + tag +
                     '<span class="nt-dot"></span>' +
                     '<span class="nt-text">' + esc(clampText(newsText(n), maxChars)) + '</span>' +
@@ -1751,7 +1846,7 @@ html.dark ::-webkit-scrollbar-thumb {
             }
 
             function render() {
-                var all = alerts.concat(buildStockStories()).concat(items).filter(function (n) {
+                var all = alerts.concat(henkaten).concat(buildStockStories()).concat(items).filter(function (n) {
                     return n.active !== false;
                 });
                 document.body.classList.add('ticker-on');
@@ -1807,10 +1902,29 @@ html.dark ::-webkit-scrollbar-thumb {
                 if (local) setItems(local.items);
                 else setItems(Array.isArray(window.TVC_NEWS) ? window.TVC_NEWS : []);
 
+                var localHk = readLocalHenkaten();
+                if (localHk) setHenkaten(localHk.items);
+
                 if (!(window.Sync && Sync.hasUrl())) return Promise.resolve(false);
                 return Sync.get('news', { action: 'get' }).then(function (r) {
                     if (!r || !r.ok) return false;
                     var data = r.data;
+                    var hkList = null;
+                    if (data && Array.isArray(data.henkaten)) hkList = data.henkaten;
+                    else if (data && data.data && Array.isArray(data.data.henkaten)) hkList = data.data.henkaten;
+                    if (hkList) {
+                        var nowHk = readLocalHenkaten();
+                        if (!(nowHk && nowHk.synced === false)) {
+                            setHenkaten(hkList);
+                            try {
+                                localStorage.setItem(HK_LS_KEY, JSON.stringify({
+                                    items: cleanHenkaten(hkList),
+                                    savedAt: Date.now(),
+                                    synced: true
+                                }));
+                            } catch (e) {}
+                        }
+                    }
                     var list = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : null);
                     if (!list) return false;
                     var nowLocal = readLocal();
@@ -1831,6 +1945,9 @@ html.dark ::-webkit-scrollbar-thumb {
                 if (e.key === LS_KEY) {
                     var local = readLocal();
                     if (local) setItems(local.items);
+                } else if (e.key === HK_LS_KEY) {
+                    var hkLocal = readLocalHenkaten();
+                    if (hkLocal) setHenkaten(hkLocal.items);
                 } else if (e.key === 'tvcm-pergantian-part') {
                     var parts = readPartLocal();
                     if (parts) setAlerts(buildAlerts(parts));
