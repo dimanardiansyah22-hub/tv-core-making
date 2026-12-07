@@ -527,6 +527,11 @@ html.dark ::-webkit-scrollbar-thumb {
         #newsTicker .nt-tag.warn { color: #3d2600; background: #fbbf24; }
         #newsTicker .nt-tag.ng { color: #ffffff; background: #dc2626; }
         #newsTicker .nt-tag.hk { color: var(--on-primary); background: var(--primary); }
+        #newsTicker .nt-tag.hk[data-type="Man"] { color: #ffffff; background: #2563eb; }
+        #newsTicker .nt-tag.hk[data-type="Machine"] { color: #ffffff; background: #ea580c; }
+        #newsTicker .nt-tag.hk[data-type="Material"] { color: #ffffff; background: #7c3aed; }
+        #newsTicker .nt-tag.hk[data-type="Methode"] { color: #ffffff; background: #16a34a; }
+        #newsTicker .nt-tag.hk[data-type="Environment"] { color: #ffffff; background: #0d9488; }
         #newsTicker .nt-item.stock-up .nt-stock-move,
         #newsTicker .nt-stock.stock-up .nt-stock-move { color: #dc2626; }
         #newsTicker .nt-item.stock-down .nt-stock-move,
@@ -1347,8 +1352,8 @@ html.dark ::-webkit-scrollbar-thumb {
                         date: '',
                         active: true,
                         kind: 'henkaten',
-                        text: 'Henkaten ' + h.type + ': ' + h.title +
-                            (h.pic ? ' — PIC ' + h.pic : ''),
+                        hkType: h.type,
+                        text: h.title + (h.pic ? ' — PIC ' + h.pic : ''),
                         title: 'Henkaten ' + h.type +
                             (h.purpose ? ' • ' + h.purpose : '') +
                             (period ? ' • ' + period : '') +
@@ -1743,7 +1748,8 @@ html.dark ::-webkit-scrollbar-thumb {
                 if (kind === 'over') tag = '<span class="nt-tag ng">NG</span>';
                 else if (kind === 'crit') tag = '<span class="nt-tag ng">KRITIS</span>';
                 else if (kind === 'warn') tag = '<span class="nt-tag warn">WARNING</span>';
-                else if (kind === 'henkaten') tag = '<span class="nt-tag hk">HENKATEN</span>';
+                else if (kind === 'henkaten') tag = '<span class="nt-tag hk" data-type="' +
+                    esc(n.hkType || '') + '">Henkaten ' + esc(n.hkType || '') + '</span>';
                 return '<span class="nt-item ' + kind + '"' + title + '>' + tag +
                     '<span class="nt-dot"></span>' +
                     '<span class="nt-text">' + esc(clampText(newsText(n), maxChars)) + '</span>' +
