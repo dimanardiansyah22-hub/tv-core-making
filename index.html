@@ -1371,20 +1371,19 @@ html.dark ::-webkit-scrollbar-thumb {
                 return Number(m[3]) + ' ' + (HK_MONTHS[mo] || m[2]) + ' ' + m[1];
             }
 
-            function hkCreatedAt(h) {
-                if (h.createdAt) return h.createdAt;
-                /* Data lama belum punya waktu input: pakai tanggal mulai 00:00. */
-                return hkTime(h.start);
-            }
-
             function hkVisible(h, now) {
+                var DAY = 24 * 60 * 60 * 1000;
                 if (HK_SINGLE_DATE[h.purpose]) {
-                    var born = hkCreatedAt(h);
-                    return !born || now <= born + HK_TTL_MS;
+                    /* Die PC & Ganti Part Mesin: hanya 48 jam sejak tanggal
+                       pergantian (tanggal mulai), lalu hilang dari running text.
+                       Contoh: tanggal 4 → tampil sampai akhir tanggal 6. */
+                    var day = hkTime(h.start || h.end);
+                    if (!day) return true;
+                    return now <= day + DAY - 1 + HK_TTL_MS;
                 }
                 var end = hkTime(h.end || h.start);
                 if (!end) return true;
-                return now <= end + (24 * 60 * 60 * 1000) - 1; /* sampai akhir hari */
+                return now <= end + DAY - 1; /* sampai akhir hari */
             }
 
             function buildHenkatenStories(list) {
