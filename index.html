@@ -1856,6 +1856,10 @@ html.dark ::-webkit-scrollbar-thumb {
 
                 var prevKey = storyItems[storyIndex] ? storyKey(storyItems[storyIndex]) : '';
                 var hadItems = storyItems.length > 0;
+                var hadHenkaten = false;
+                for (var hk = 0; hk < storyItems.length; hk++) {
+                    if ((storyItems[hk].kind || '') === 'henkaten') { hadHenkaten = true; break; }
+                }
                 storySig = sig;
                 storyItems = all;
 
@@ -1869,6 +1873,19 @@ html.dark ::-webkit-scrollbar-thumb {
                     storyIndex = 0;
                     paintStory();
                     return;
+                }
+
+                /* Henkaten baru masuk → langsung tampilkan tanpa menunggu giliran. */
+                if (!hadHenkaten) {
+                    for (var h = 0; h < storyItems.length; h++) {
+                        if ((storyItems[h].kind || '') === 'henkaten') {
+                            storyIndex = h;
+                            paintStory(hadItems);
+                            if (storyItems.length < 2) clearStoryTimer();
+                            else if (!storyTimer) startStory();
+                            return;
+                        }
+                    }
                 }
 
                 // Jika berita yang sedang tampil masih ada, lanjutkan tanpa reset.
