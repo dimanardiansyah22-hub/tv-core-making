@@ -242,6 +242,7 @@
         text-transform: uppercase;
     }
     .field input,
+    .field select,
     .field textarea {
         width: 100%;
         border: 1px solid var(--outline-variant);
@@ -359,6 +360,7 @@
         text-align: center;
     }
     .field input:focus,
+    .field select:focus,
     .field textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
     .editor-actions {
         display: flex;
@@ -660,6 +662,128 @@
         line-height: 1.7;
         white-space: pre-line;
     }
+    .henkaten-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 16px;
+    }
+    .henkaten-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    .henkaten-card {
+        position: relative;
+        background: var(--surface-container-lowest);
+        border: 1px solid var(--outline-variant);
+        border-radius: 14px;
+        padding: 16px 18px 15px 22px;
+        box-shadow: 0 8px 24px var(--shadow);
+        overflow: hidden;
+    }
+    .henkaten-card::before {
+        content: '';
+        position: absolute;
+        left: 0; top: 0; bottom: 0;
+        width: 4px;
+        background: var(--hk-color, var(--primary));
+        opacity: .9;
+    }
+    .henkaten-card .card-top { margin-bottom: 8px; }
+    .hk-tags { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .hk-type,
+    .hk-purpose {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 999px;
+        font-size: 10.5px;
+        font-weight: 800;
+        letter-spacing: .05em;
+        text-transform: uppercase;
+        padding: 4px 9px;
+        border: 1px solid transparent;
+        line-height: 1.1;
+    }
+    .hk-type[data-type="Man"] { color: #1d4ed8; background: rgba(37, 99, 235, .10); border-color: rgba(37, 99, 235, .28); }
+    .hk-type[data-type="Machine"] { color: #c2410c; background: rgba(234, 88, 12, .10); border-color: rgba(234, 88, 12, .28); }
+    .hk-type[data-type="Material"] { color: #6d28d9; background: rgba(124, 58, 237, .10); border-color: rgba(124, 58, 237, .28); }
+    .hk-type[data-type="Methode"] { color: #15803d; background: rgba(22, 163, 74, .10); border-color: rgba(22, 163, 74, .28); }
+    .hk-type[data-type="Environment"] { color: #0f766e; background: rgba(13, 148, 136, .10); border-color: rgba(13, 148, 136, .28); }
+    .hk-purpose { color: var(--secondary); background: var(--surface-container-low); border-color: var(--outline-variant); }
+    .hk-title {
+        margin: 2px 0 10px;
+        font-family: "Hanken Grotesk", sans-serif;
+        font-size: 16.5px;
+        font-weight: 800;
+        line-height: 1.32;
+        letter-spacing: -.01em;
+        color: var(--on-surface);
+        overflow-wrap: anywhere;
+    }
+    .hk-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 16px;
+        color: var(--secondary);
+        font-size: 12.5px;
+        line-height: 1.45;
+    }
+    .hk-meta span { display: inline-flex; align-items: center; gap: 6px; }
+    .hk-meta .material-symbols-outlined { font-size: 16px; color: var(--primary); }
+    .henkaten-veil {
+        position: fixed;
+        inset: 0;
+        z-index: 9998;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: rgba(0, 0, 0, .45);
+    }
+    .henkaten-box {
+        width: min(560px, 100%);
+        max-height: calc(100vh - 48px);
+        overflow-y: auto;
+        background: var(--surface-container-lowest);
+        border: 1px solid var(--outline-variant);
+        border-radius: 16px;
+        padding: 22px;
+        box-shadow: 0 24px 60px var(--shadow);
+    }
+    .henkaten-box-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+    .henkaten-box-head h3 {
+        margin: 0;
+        font-family: "Hanken Grotesk", sans-serif;
+        font-size: 19px;
+        font-weight: 800;
+        color: var(--on-surface);
+    }
+    .henkaten-box-head p {
+        margin: 5px 0 0;
+        color: var(--secondary);
+        font-size: 12.5px;
+        line-height: 1.5;
+    }
+    .henkaten-form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+    .henkaten-form-grid .hk-span2 { grid-column: 1 / -1; }
+    html.dark .henkaten-card { background: var(--surface-container-low); }
+    html.dark .hk-type[data-type="Man"] { color: #8ab4ff; background: rgba(74, 140, 255, .16); border-color: rgba(74, 140, 255, .38); }
+    html.dark .hk-type[data-type="Machine"] { color: #ffab7a; background: rgba(251, 146, 60, .16); border-color: rgba(251, 146, 60, .38); }
+    html.dark .hk-type[data-type="Material"] { color: #c4a6ff; background: rgba(167, 139, 250, .16); border-color: rgba(167, 139, 250, .38); }
+    html.dark .hk-type[data-type="Methode"] { color: #86efac; background: rgba(74, 222, 128, .14); border-color: rgba(74, 222, 128, .34); }
+    html.dark .hk-type[data-type="Environment"] { color: #5eead4; background: rgba(45, 212, 191, .14); border-color: rgba(45, 212, 191, .34); }
+    html.dark .henkaten-box { background: var(--surface-container-low); border-color: #2b3348; }
     .empty {
         display: flex;
         flex-direction: column;
@@ -694,6 +818,11 @@
     @media (max-width: 640px) {
         body { padding: 10px 12px 14px; }
         .news-grid { grid-template-columns: 1fr; }
+        .henkaten-grid { grid-template-columns: 1fr; }
+        .henkaten-form-grid { grid-template-columns: 1fr; }
+        .henkaten-form-grid .hk-span2 { grid-column: auto; }
+        .henkaten-veil { padding: 12px; align-items: flex-start; }
+        .henkaten-box { max-height: calc(100vh - 24px); padding: 18px; }
         .content-panel { padding: 14px; }
         .editor-grid { grid-template-columns: 1fr; }
         .editor-actions { justify-content: stretch; }
@@ -767,12 +896,15 @@
                 <div class="panel-title"><span class="material-symbols-outlined">swap_horiz</span><h2 id="henkatenTitle">Henkaten</h2></div>
                 <p class="panel-sub">Aktivitas perubahan 4M1E di Line Core Making.</p>
             </div>
+            <div class="henkaten-actions">
+                <span class="status" id="henkatenPanelStatus" role="status"></span>
+                <div class="count"><span class="material-symbols-outlined" style="font-size:16px">swap_horiz</span> <b id="henkatenCount">0</b> aktivitas</div>
+                <button class="btn-primary" type="button" id="henkatenAdd" hidden>
+                    <span class="material-symbols-outlined">add</span> Tambah Henkaten
+                </button>
+            </div>
         </div>
-        <div class="empty">
-            <span class="material-symbols-outlined">swap_horiz</span>
-            <strong>Belum ada aktivitas Henkaten</strong>
-            <span>Perubahan 4M1E (Man, Machine, Material, Method, Environment) di Line Core Making akan tampil di sini.</span>
-        </div>
+        <div class="henkaten-grid" id="henkatenGrid"></div>
     </section>
 
     <section class="defect-panel" id="defectPanel" aria-labelledby="defectTitle">
@@ -806,6 +938,68 @@
             <button class="btn-secondary" type="button" id="newsConfirmNo">Batal</button>
             <button class="btn-danger" type="button" id="newsConfirmYes">Hapus</button>
         </div>
+    </div>
+</div>
+
+<div class="henkaten-veil" id="henkatenDialog" hidden>
+    <div class="henkaten-box" role="dialog" aria-modal="true" aria-labelledby="henkatenDialogTitle">
+        <div class="henkaten-box-head">
+            <div>
+                <h3 id="henkatenDialogTitle">Tambah Henkaten</h3>
+                <p>Catat perubahan 4M1E yang berlaku di Line Core Making.</p>
+            </div>
+            <button class="icon-btn" type="button" id="henkatenClose" aria-label="Tutup dialog" title="Tutup">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+        <form id="henkatenForm">
+            <div class="henkaten-form-grid">
+                <div class="field">
+                    <label for="hkType">Jenis Henkaten</label>
+                    <select id="hkType" required>
+                        <option value="">Pilih jenis…</option>
+                        <option value="Man">Man</option>
+                        <option value="Machine">Machine</option>
+                        <option value="Material">Material</option>
+                        <option value="Methode">Methode</option>
+                        <option value="Environment">Environment</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="hkPurpose">Tujuan</label>
+                    <select id="hkPurpose" required>
+                        <option value="">Pilih tujuan…</option>
+                        <option value="Die PC">Die PC</option>
+                        <option value="Trial">Trial</option>
+                        <option value="Member Training">Member Training</option>
+                        <option value="Lain-lain">Lain-lain</option>
+                    </select>
+                </div>
+                <div class="field hk-span2">
+                    <label for="hkTitle">Judul Henkaten</label>
+                    <input id="hkTitle" type="text" maxlength="120" placeholder="Contoh: Penggantian nozzle mesin ICM 009" required>
+                </div>
+                <div class="field">
+                    <label for="hkStart">Tanggal mulai</label>
+                    <input id="hkStart" type="date" required>
+                </div>
+                <div class="field">
+                    <label for="hkEnd">Tanggal berakhir</label>
+                    <input id="hkEnd" type="date" required>
+                </div>
+                <div class="field hk-span2">
+                    <label for="hkPic">PIC</label>
+                    <input id="hkPic" type="text" maxlength="80" placeholder="Nama penanggung jawab" required>
+                </div>
+            </div>
+            <div class="editor-actions">
+                <span class="status" id="henkatenStatus" role="status"></span>
+                <button class="btn-secondary" type="button" id="henkatenCancel">Batal</button>
+                <button class="btn-primary" type="submit" id="henkatenSubmit">
+                    <span class="material-symbols-outlined">save</span> Simpan
+                </button>
+            </div>
+        </form>
     </div>
 </div>
 
@@ -861,6 +1055,30 @@
     var confirmTextEl = document.getElementById('newsConfirmText');
     var confirmYesEl = document.getElementById('newsConfirmYes');
     var confirmNoEl = document.getElementById('newsConfirmNo');
+
+    var HK_LS_KEY = 'tvcm-henkaten';
+    var hkGridEl = document.getElementById('henkatenGrid');
+    var hkCountEl = document.getElementById('henkatenCount');
+    var hkAddEl = document.getElementById('henkatenAdd');
+    var hkPanelStatusEl = document.getElementById('henkatenPanelStatus');
+    var hkDialogEl = document.getElementById('henkatenDialog');
+    var hkFormEl = document.getElementById('henkatenForm');
+    var hkDialogTitleEl = document.getElementById('henkatenDialogTitle');
+    var hkTypeEl = document.getElementById('hkType');
+    var hkPurposeEl = document.getElementById('hkPurpose');
+    var hkTitleEl = document.getElementById('hkTitle');
+    var hkStartEl = document.getElementById('hkStart');
+    var hkEndEl = document.getElementById('hkEnd');
+    var hkPicEl = document.getElementById('hkPic');
+    var hkStatusEl = document.getElementById('henkatenStatus');
+    var hkSubmitEl = document.getElementById('henkatenSubmit');
+    var hkCloseEl = document.getElementById('henkatenClose');
+    var hkCancelEl = document.getElementById('henkatenCancel');
+
+    var HK_TYPES = ['Man', 'Machine', 'Material', 'Methode', 'Environment'];
+    var HK_COLORS = { Man: '#2563eb', Machine: '#ea580c', Material: '#7c3aed', Methode: '#16a34a', Environment: '#0d9488' };
+    var hkItems = [];
+    var hkEditingId = null;
 
     var items = [];
     var editing = -1;
@@ -1074,6 +1292,271 @@
         if (clearStatus !== false) setStatus('', '');
     }
 
+    /* ---------- Henkaten (4M1E) ---------- */
+    function cleanHenkaten(list) {
+        return (Array.isArray(list) ? list : []).filter(function (h) {
+            return h && h.title && HK_TYPES.indexOf(h.type) !== -1;
+        }).map(function (h) {
+            return {
+                id: String(h.id || ('hk_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7))),
+                type: h.type,
+                purpose: String(h.purpose || ''),
+                title: String(h.title || '').trim(),
+                start: String(h.start || ''),
+                end: String(h.end || h.start || ''),
+                pic: String(h.pic || '').trim()
+            };
+        });
+    }
+
+    function sortHenkaten(list) {
+        return list.slice().sort(function (a, b) {
+            var da = String(a.start || '');
+            var db = String(b.start || '');
+            if (da === db) return String(a.title).localeCompare(String(b.title));
+            return db.localeCompare(da);
+        });
+    }
+
+    function extractHenkaten(data) {
+        if (!data || Array.isArray(data)) return null;
+        if (Array.isArray(data.henkaten)) return data.henkaten;
+        if (data.data && Array.isArray(data.data.henkaten)) return data.data.henkaten;
+        return null;
+    }
+
+    function readLocalHk() {
+        try {
+            var raw = localStorage.getItem(HK_LS_KEY);
+            if (!raw) return null;
+            var v = JSON.parse(raw);
+            var list = Array.isArray(v) ? v : (v && Array.isArray(v.items) ? v.items : null);
+            if (!list) return null;
+            return {
+                items: sortHenkaten(cleanHenkaten(list)),
+                savedAt: Number(v && v.savedAt) || 0,
+                synced: !v || Array.isArray(v) || v.synced !== false
+            };
+        } catch (e) { return null; }
+    }
+
+    function writeLocalHk(synced) {
+        try {
+            localStorage.setItem(HK_LS_KEY, JSON.stringify({
+                items: hkItems,
+                savedAt: Date.now(),
+                synced: !!synced
+            }));
+        } catch (e) {}
+    }
+
+    function setHkPanelStatus(msg, type) {
+        if (!hkPanelStatusEl) return;
+        hkPanelStatusEl.textContent = msg || '';
+        hkPanelStatusEl.className = 'status' + (type ? ' ' + type : '');
+    }
+
+    function setHkDialogStatus(msg, type) {
+        hkStatusEl.textContent = msg || '';
+        hkStatusEl.className = 'status' + (type ? ' ' + type : '');
+    }
+
+    function hkPeriod(h) {
+        var a = fmtDate(h.start);
+        var b = h.end && h.end !== h.start ? fmtDate(h.end) : '';
+        if (!a && !b) return '';
+        return b ? (a + ' – ' + b) : a;
+    }
+
+    function renderHenkaten() {
+        hkCountEl.textContent = hkItems.length;
+        if (!hkItems.length) {
+            var hint = isAdmin
+                ? 'Tambahkan aktivitas Henkaten lewat tombol di atas.'
+                : 'Aktivitas Henkaten yang diinput admin akan tampil di sini.';
+            hkGridEl.innerHTML =
+                '<div class="empty">' +
+                    '<span class="material-symbols-outlined">swap_horiz</span>' +
+                    '<strong>Belum ada aktivitas Henkaten</strong>' +
+                    '<span>' + hint + ' Perubahan 4M1E (Man, Machine, Material, Methode, Environment) di Line Core Making akan tampil di sini.</span>' +
+                '</div>';
+            return;
+        }
+
+        hkGridEl.innerHTML = hkItems.map(function (h) {
+            var type = HK_TYPES.indexOf(h.type) !== -1 ? h.type : 'Man';
+            var actions = '';
+            if (isAdmin) {
+                actions =
+                    '<div class="card-actions">' +
+                        '<button class="icon-btn" type="button" data-hk-edit="' + esc(h.id) + '" title="Edit Henkaten" aria-label="Edit Henkaten"><span class="material-symbols-outlined">edit</span></button>' +
+                        '<button class="icon-btn danger" type="button" data-hk-delete="' + esc(h.id) + '" title="Hapus Henkaten" aria-label="Hapus Henkaten"><span class="material-symbols-outlined">delete</span></button>' +
+                    '</div>';
+            }
+            var period = hkPeriod(h);
+            return '<article class="henkaten-card" style="--hk-color:' + (HK_COLORS[type] || 'var(--primary)') + '">' +
+                '<div class="card-top">' +
+                    '<div class="hk-tags">' +
+                        '<span class="hk-type" data-type="' + type + '">' + type + '</span>' +
+                        (h.purpose ? '<span class="hk-purpose">' + esc(h.purpose) + '</span>' : '') +
+                    '</div>' +
+                    actions +
+                '</div>' +
+                '<h3 class="hk-title">' + esc(h.title) + '</h3>' +
+                '<div class="hk-meta">' +
+                    (period ? '<span><span class="material-symbols-outlined">date_range</span>' + esc(period) + '</span>' : '') +
+                    (h.pic ? '<span><span class="material-symbols-outlined">person</span>' + esc(h.pic) + '</span>' : '') +
+                '</div>' +
+            '</article>';
+        }).join('');
+    }
+
+    function resetHenkatenForm() {
+        hkEditingId = null;
+        hkFormEl.reset();
+        hkTypeEl.value = '';
+        hkPurposeEl.value = '';
+        hkStartEl.value = todayStr();
+        hkEndEl.value = todayStr();
+        hkDialogTitleEl.textContent = 'Tambah Henkaten';
+        hkSubmitEl.innerHTML = '<span class="material-symbols-outlined">save</span> Simpan';
+        setHkDialogStatus('', '');
+    }
+
+    function openHenkaten(item) {
+        resetHenkatenForm();
+        if (item) {
+            hkEditingId = item.id;
+            hkTypeEl.value = item.type || '';
+            hkPurposeEl.value = item.purpose || '';
+            hkTitleEl.value = item.title || '';
+            hkStartEl.value = item.start || '';
+            hkEndEl.value = item.end || item.start || '';
+            hkPicEl.value = item.pic || '';
+            hkDialogTitleEl.textContent = 'Edit Henkaten';
+            hkSubmitEl.innerHTML = '<span class="material-symbols-outlined">save</span> Perbarui';
+        }
+        hkDialogEl.hidden = false;
+        setTimeout(function () {
+            (hkEditingId ? hkTitleEl : hkTypeEl).focus();
+        }, 30);
+    }
+
+    function closeHenkaten() {
+        hkDialogEl.hidden = true;
+        hkEditingId = null;
+        setHkDialogStatus('', '');
+    }
+
+    function persistHenkaten() {
+        writeLocalHk(false);
+        notifyParent();
+        if (!(window.Sync && Sync.hasUrl())) {
+            setHkPanelStatus('Henkaten tersimpan di perangkat ini. Atur sinkronisasi agar tampil di perangkat lain.', 'warn');
+            return Promise.resolve(false);
+        }
+        setHkPanelStatus('Menyimpan henkaten...', '');
+        hkSubmitEl.disabled = true;
+        return Sync.save('news', { action: 'save', data: { items: items, henkaten: hkItems } }).then(function (r) {
+            if (!r || !r.ok) throw new Error((r && r.error) || 'respon server tidak valid');
+            writeLocalHk(true);
+            writeLocal(true);
+            setHkPanelStatus('Henkaten tersimpan.', 'ok');
+            return true;
+        }).catch(function (err) {
+            setHkPanelStatus('Tersimpan di perangkat ini, gagal sinkron: ' + (err && err.message ? err.message : 'server tidak merespons'), 'err');
+            return false;
+        }).then(function (ok) {
+            hkSubmitEl.disabled = false;
+            return ok;
+        });
+    }
+
+    hkAddEl.addEventListener('click', function () {
+        if (isAdmin) openHenkaten(null);
+    });
+
+    hkCloseEl.addEventListener('click', closeHenkaten);
+    hkCancelEl.addEventListener('click', closeHenkaten);
+    hkDialogEl.addEventListener('click', function (e) {
+        if (e.target === hkDialogEl) closeHenkaten();
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (hkDialogEl.hidden || e.key !== 'Escape' || !confirmEl.hidden) return;
+        e.preventDefault();
+        closeHenkaten();
+    });
+
+    hkFormEl.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!isAdmin) return;
+        var type = hkTypeEl.value;
+        var purpose = hkPurposeEl.value;
+        var title = hkTitleEl.value.trim();
+        var start = hkStartEl.value;
+        var end = hkEndEl.value;
+        var pic = hkPicEl.value.trim();
+        if (!type || !purpose || !title || !start || !end || !pic) {
+            setHkDialogStatus('Semua kolom wajib diisi.', 'err');
+            return;
+        }
+        if (end < start) {
+            setHkDialogStatus('Tanggal berakhir tidak boleh sebelum tanggal mulai.', 'err');
+            return;
+        }
+        var item = {
+            id: hkEditingId || ('hk_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7)),
+            type: type,
+            purpose: purpose,
+            title: title,
+            start: start,
+            end: end,
+            pic: pic
+        };
+        var idx = -1;
+        if (hkEditingId) {
+            for (var i = 0; i < hkItems.length; i++) {
+                if (hkItems[i].id === hkEditingId) { idx = i; break; }
+            }
+        }
+        if (idx >= 0) hkItems[idx] = item;
+        else hkItems.push(item);
+        hkItems = sortHenkaten(cleanHenkaten(hkItems));
+        renderHenkaten();
+        closeHenkaten();
+        setHkPanelStatus('Menyimpan henkaten...', '');
+        persistHenkaten();
+    });
+
+    hkGridEl.addEventListener('click', function (e) {
+        if (!isAdmin) return;
+        var editBtn = e.target.closest ? e.target.closest('[data-hk-edit]') : null;
+        if (editBtn) {
+            var editId = editBtn.getAttribute('data-hk-edit');
+            for (var i = 0; i < hkItems.length; i++) {
+                if (hkItems[i].id === editId) { openHenkaten(hkItems[i]); return; }
+            }
+            return;
+        }
+        var delBtn = e.target.closest ? e.target.closest('[data-hk-delete]') : null;
+        if (!delBtn) return;
+        var delId = delBtn.getAttribute('data-hk-delete');
+        var target = null;
+        for (var j = 0; j < hkItems.length; j++) {
+            if (hkItems[j].id === delId) { target = hkItems[j]; break; }
+        }
+        if (!target) return;
+        askConfirm('Hapus henkaten ini?\n\n' + target.title).then(function (ok) {
+            if (!ok) return;
+            hkItems = hkItems.filter(function (h) { return h.id !== delId; });
+            writeLocalHk(false);
+            renderHenkaten();
+            setHkPanelStatus('Menghapus henkaten...', '');
+            persistHenkaten();
+        });
+    });
+
     function render() {
         countEl.textContent = items.length;
 
@@ -1126,9 +1609,10 @@
         }
         setStatus('Menyimpan ke server...', '');
         submitEl.disabled = true;
-        return Sync.save('news', { action: 'save', data: { items: items } }).then(function (r) {
+        return Sync.save('news', { action: 'save', data: { items: items, henkaten: hkItems } }).then(function (r) {
             if (!r || !r.ok) throw new Error((r && r.error) || 'respon server tidak valid');
             writeLocal(true);
+            writeLocalHk(true);
             setStatus('Berita tersimpan dan aktif di running text.', 'ok');
             return true;
         }).catch(function (err) {
@@ -1153,6 +1637,13 @@
                     setStatus('Data lokal belum tersinkron ke server. Tekan Simpan untuk mencoba lagi.', 'warn');
                 }
                 return false;
+            }
+            var hkRemote = extractHenkaten(r.data);
+            var hkLocal = readLocalHk();
+            if (hkRemote && !(hkLocal && hkLocal.synced === false)) {
+                hkItems = sortHenkaten(cleanHenkaten(hkRemote));
+                writeLocalHk(true);
+                renderHenkaten();
             }
             if (editing < 0) {
                 applyData(list);
@@ -1276,6 +1767,11 @@
     });
 
     window.addEventListener('storage', function (e) {
+        if (e.key === HK_LS_KEY) {
+            var hkLocal = readLocalHk();
+            if (hkLocal) { hkItems = hkLocal.items; renderHenkaten(); }
+            return;
+        }
         if (e.key !== LS_KEY || editing >= 0) return;
         var local = readLocal();
         if (local) applyData(local.items);
@@ -1285,15 +1781,21 @@
         if (!e || !e.data || e.data.type !== 'tvc-news-updated' || editing >= 0) return;
         var local = readLocal();
         if (local) applyData(local.items);
+        var hkLocal = readLocalHk();
+        if (hkLocal) { hkItems = hkLocal.items; renderHenkaten(); }
         loadFromServer(true);
     });
 
     editorEl.hidden = !isAdmin;
+    hkAddEl.hidden = !isAdmin;
     resetForm();
     var initialLocal = readLocal();
     if (initialLocal) applyData(initialLocal.items);
     else if (Array.isArray(window.TVC_NEWS) && window.TVC_NEWS.length) applyData(window.TVC_NEWS);
+    var initialHk = readLocalHk();
+    if (initialHk) hkItems = initialHk.items;
     render();
+    renderHenkaten();
 
     if (window.Sync && Sync.hasUrl()) {
         loadFromServer(false);
