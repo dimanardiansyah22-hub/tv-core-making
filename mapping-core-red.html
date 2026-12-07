@@ -625,6 +625,37 @@ body.dark-mode .note-clear:hover {
 .confirm-modal.on {
     display: flex;
 }
+/* Konfirmasi hapus foto: tampil kecil di dekat foto yang diklik kanan,
+   bukan di tengah layar. */
+.confirm-modal.photo-confirm {
+    background: transparent;
+}
+.confirm-modal.photo-confirm .confirm-box {
+    position: fixed;
+    min-width: 0;
+    width: 226px;
+    padding: 13px 14px 12px;
+    text-align: left;
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+}
+.confirm-modal.photo-confirm .confirm-box p {
+    margin: 0 0 10px;
+    font-size: 13px;
+    line-height: 1.4;
+}
+.confirm-modal.photo-confirm .confirm-actions {
+    justify-content: flex-end;
+    gap: 8px;
+}
+.confirm-modal.photo-confirm .confirm-actions button {
+    padding: 6px 12px;
+    font-size: 12.5px;
+}
+body.dark-mode .confirm-modal.photo-confirm .confirm-box {
+    border: 1px solid #303952;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, .65);
+}
 .confirm-box {
     background: #fff;
     border-radius: 12px;
@@ -1680,7 +1711,7 @@ function render() {
             img.addEventListener('contextmenu', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                deletePhoto(p.id);
+                deletePhoto(p.id, e.clientX, e.clientY);
             });
 
             const badge = buildMoodBadge(state[p.id], p);
@@ -1782,20 +1813,48 @@ function setPhoto(posId, member) {
     img.src = member.src;
 }
 
-function deletePhoto(posId) {
+function deletePhoto(posId, x, y) {
     const modal = document.getElementById('confirmModal');
+    const box = modal.querySelector('.confirm-box');
+    modal.classList.add('photo-confirm');
     modal.classList.add('on');
+
+    /* Tempatkan dialog di dekat posisi klik kanan pada foto. */
+    box.style.left = '0px';
+    box.style.top = '0px';
+    const pad = 10;
+    const bw = box.offsetWidth || 226;
+    const bh = box.offsetHeight || 90;
+    let left = (x != null ? x + 10 : (window.innerWidth - bw) / 2);
+    let top = (y != null ? y + 10 : (window.innerHeight - bh) / 2);
+    if (left + bw > window.innerWidth - pad) {
+        left = (x != null ? x - bw - 10 : window.innerWidth - bw - pad);
+    }
+    if (left < pad) left = pad;
+    if (top + bh > window.innerHeight - pad) {
+        top = (y != null ? y - bh - 10 : window.innerHeight - bh - pad);
+    }
+    if (top < pad) top = pad;
+    box.style.left = left + 'px';
+    box.style.top = top + 'px';
+
     let resolved = false;
+    const onKey = (ev) => { if (ev.key === 'Escape') done(false); };
     const done = (ok) => {
         if (resolved) return;
         resolved = true;
         modal.classList.remove('on');
+        modal.classList.remove('photo-confirm');
+        box.style.left = '';
+        box.style.top = '';
+        document.removeEventListener('keydown', onKey);
         if (ok) {
             delete state[posId];
             saveState();
             render();
         }
     };
+    document.addEventListener('keydown', onKey);
     document.getElementById('confirmYes').onclick = () => done(true);
     document.getElementById('confirmNo').onclick = () => done(false);
     modal.querySelector('.confirm-box').onclick = (e) => e.stopPropagation();
