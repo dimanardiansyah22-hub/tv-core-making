@@ -227,6 +227,13 @@
         gap: 12px;
     }
     .field { position: relative; display: flex; flex-direction: column; gap: 6px; }
+    /* Label tanggal dibuat setinggi baris label "Isi berita" (yang berisi
+       tombol emoji) supaya label dan kolom input keduanya sejajar. */
+    .editor-grid > .field > label {
+        display: flex;
+        align-items: center;
+        min-height: 28px;
+    }
     .field-label-row {
         display: flex;
         align-items: center;
@@ -892,12 +899,6 @@
         </div>
 
     <section class="editor" id="newsEditor" hidden>
-        <div class="editor-head">
-            <div>
-                <h2 id="editorTitle">Tambah berita</h2>
-                <p>Cukup isi tanggal dan isi berita. Berita yang disimpan otomatis aktif di running text.</p>
-            </div>
-        </div>
         <form id="newsForm">
             <div class="editor-grid">
                 <div class="field">
@@ -1102,7 +1103,6 @@
     var formEl = document.getElementById('newsForm');
     var dateEl = document.getElementById('newsDate');
     var textEl = document.getElementById('newsText');
-    var titleEl = document.getElementById('editorTitle');
     var submitEl = document.getElementById('newsSubmit');
     var cancelEl = document.getElementById('newsCancel');
     var statusEl = document.getElementById('newsStatus');
@@ -1354,7 +1354,6 @@
         openEmoji(false);
         formEl.reset();
         dateEl.value = todayStr();
-        titleEl.textContent = 'Tambah berita';
         submitEl.innerHTML = '<span class="material-symbols-outlined">save</span> Simpan berita';
         cancelEl.hidden = true;
         if (clearStatus !== false) setStatus('', '');
@@ -1842,7 +1841,6 @@
         openEmoji(false);
         dateEl.value = n.date || todayStr();
         textEl.value = newsText(n);
-        titleEl.textContent = 'Edit berita';
         submitEl.innerHTML = '<span class="material-symbols-outlined">save</span> Perbarui berita';
         cancelEl.hidden = false;
         setStatus('', '');
