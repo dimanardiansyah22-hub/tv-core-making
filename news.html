@@ -681,6 +681,55 @@
         gap: 10px;
         flex-wrap: wrap;
     }
+    .hk-search {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        width: 250px;
+        max-width: 100%;
+        height: 36px;
+        padding: 0 8px 0 11px;
+        border: 1px solid var(--outline-variant);
+        border-radius: 999px;
+        background: var(--surface-container-low);
+        color: var(--secondary);
+        transition: border-color .15s, box-shadow .15s;
+    }
+    .hk-search:focus-within {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 2px var(--primary-soft);
+    }
+    .hk-search > .material-symbols-outlined { font-size: 18px; flex: 0 0 auto; }
+    .hk-search input {
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+        border: none;
+        outline: none;
+        background: transparent;
+        color: var(--on-surface);
+        font: inherit;
+        font-size: 13.5px;
+    }
+    .hk-search input::placeholder { color: var(--secondary); }
+    .hk-search input::-webkit-search-cancel-button,
+    .hk-search input::-webkit-search-decoration { display: none; }
+    .hk-search-clear {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        padding: 0;
+        border: none;
+        border-radius: 50%;
+        background: transparent;
+        color: var(--secondary);
+        cursor: pointer;
+        flex: 0 0 auto;
+    }
+    .hk-search-clear:hover { color: var(--primary); background: var(--primary-soft); }
+    .hk-search-clear .material-symbols-outlined { font-size: 16px; }
     .henkaten-table-wrap {
         border: 1px solid var(--outline-variant);
         border-radius: 12px;
@@ -941,7 +990,13 @@
             </div>
             <div class="henkaten-actions">
                 <span class="status" id="henkatenPanelStatus" role="status"></span>
-                <div class="count"><span class="material-symbols-outlined" style="font-size:16px">swap_horiz</span> <b id="henkatenCount">0</b> aktivitas</div>
+                <div class="hk-search">
+                    <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                    <input id="henkatenSearch" type="search" placeholder="Cari henkaten..." autocomplete="off" aria-label="Cari henkaten berdasarkan kata kunci">
+                    <button class="hk-search-clear" type="button" id="henkatenSearchClear" aria-label="Hapus pencarian" hidden>
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
+                </div>
                 <button class="btn-primary" type="button" id="henkatenAdd" hidden>
                     <span class="material-symbols-outlined">add</span> Tambah Henkaten
                 </button>
@@ -1121,7 +1176,8 @@
     var HK_LS_KEY = 'tvcm-henkaten';
     var hkGridEl = document.getElementById('henkatenGrid');
     var hkMoreEl = document.getElementById('henkatenMore');
-    var hkCountEl = document.getElementById('henkatenCount');
+    var hkSearchEl = document.getElementById('henkatenSearch');
+    var hkSearchClearEl = document.getElementById('henkatenSearchClear');
     var hkAddEl = document.getElementById('henkatenAdd');
     var hkPanelStatusEl = document.getElementById('henkatenPanelStatus');
     var hkDialogEl = document.getElementById('henkatenDialog');
@@ -1144,8 +1200,10 @@
     var HK_TYPES = ['Man', 'Machine', 'Material', 'Methode', 'Environment'];
     var HK_COLORS = { Man: '#2563eb', Machine: '#ea580c', Material: '#7c3aed', Methode: '#16a34a', Environment: '#0d9488' };
     var HK_LIST_LIMIT = 10;      /* kartu yang ditampilkan di daftar */
+    var HK_SEARCH_LIMIT = 100;    /* maksimal baris saat mode pencarian */
     var HK_RETENTION_YEARS = 1;  /* data disimpan di server maksimal 1 tahun */
     var hkItems = [];
+    var hkQuery = '';
     var hkEditingId = null;
 
     var items = [];
@@ -1503,10 +1561,41 @@
         hkMoreEl.textContent = '';
     }
 
+    /* Kata kunci pencarian: judul, keterangan, PIC, jenis, tujuan, periode. */
+    function hkSearchText(h) {
+        return [h.title, h.note, h.pic, h.type, h.purpose,
+            hkPeriod(h), h.start, h.end].join(' ').toLowerCase();
+    }
+
+    function hkFiltered() {
+        var q = hkQuery.toLowerCase();
+        if (!q) return hkItems;
+        var terms = q.split(/\s+/).filter(Boolean);
+        return hkItems.filter(function (h) {
+            var hay = hkSearchText(h);
+            for (var i = 0; i < terms.length; i++) {
+                if (hay.indexOf(terms[i]) === -1) return false;
+            }
+            return true;
+        });
+    }
+
     function renderHenkaten() {
-        hkCountEl.textContent = hkItems.length;
         hideHkMore();
-        if (!hkItems.length) {
+        var list = hkFiltered();
+        var searching = !!hkQuery;
+        if (!list.length) {
+            if (searching) {
+                hkGridEl.innerHTML =
+                    '<tr><td colspan="6" class="hk-empty-cell">' +
+                        '<div class="empty">' +
+                            '<span class="material-symbols-outlined">search_off</span>' +
+                            '<strong>Tidak ada Henkaten yang cocok</strong>' +
+                            '<span>Tidak ditemukan aktivitas dengan kata kunci “' + esc(hkQuery) + '”. Coba kata kunci lain.</span>' +
+                        '</div>' +
+                    '</td></tr>';
+                return;
+            }
             var hint = isAdmin
                 ? 'Tambahkan aktivitas Henkaten lewat tombol di atas.'
                 : 'Aktivitas Henkaten yang diinput admin akan tampil di sini.';
@@ -1521,7 +1610,8 @@
             return;
         }
 
-        hkGridEl.innerHTML = hkItems.slice(0, HK_LIST_LIMIT).map(function (h) {
+        var shown = list.slice(0, searching ? HK_SEARCH_LIMIT : HK_LIST_LIMIT);
+        hkGridEl.innerHTML = shown.map(function (h) {
             var type = HK_TYPES.indexOf(h.type) !== -1 ? h.type : 'Man';
             var actions = '';
             if (isAdmin) {
@@ -1545,10 +1635,16 @@
             '</tr>';
         }).join('');
 
-        if (hkItems.length > HK_LIST_LIMIT) showHkMore(
-            'Menampilkan ' + HK_LIST_LIMIT + ' dari ' + hkItems.length + ' aktivitas terbaru. ' +
-            'Data lain tetap tersimpan di server hingga 1 tahun.'
-        );
+        if (searching) {
+            showHkMore('Menampilkan ' + shown.length + ' dari ' + list.length +
+                ' hasil untuk “' + esc(hkQuery) + '”.');
+        } else if (hkItems.length > HK_LIST_LIMIT) {
+            showHkMore(
+                'Menampilkan ' + HK_LIST_LIMIT + ' dari ' + hkItems.length + ' aktivitas terbaru. ' +
+                'Gunakan kolom pencarian untuk menemukan aktivitas lain. ' +
+                'Data tetap tersimpan di server hingga 1 tahun.'
+            );
+        }
     }
 
     function resetHenkatenForm() {
@@ -1633,6 +1729,30 @@
     hkAddEl.addEventListener('click', function () {
         if (isAdmin) openHenkaten(null);
     });
+
+    function applyHkSearch() {
+        hkQuery = hkSearchEl ? hkSearchEl.value.trim() : '';
+        if (hkSearchClearEl) hkSearchClearEl.hidden = !hkQuery;
+        renderHenkaten();
+    }
+
+    if (hkSearchEl) {
+        hkSearchEl.addEventListener('input', applyHkSearch);
+        hkSearchEl.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && hkSearchEl.value) {
+                e.preventDefault();
+                hkSearchEl.value = '';
+                applyHkSearch();
+            }
+        });
+    }
+    if (hkSearchClearEl) {
+        hkSearchClearEl.addEventListener('click', function () {
+            hkSearchEl.value = '';
+            applyHkSearch();
+            hkSearchEl.focus();
+        });
+    }
 
     hkCloseEl.addEventListener('click', closeHenkaten);
     hkCancelEl.addEventListener('click', closeHenkaten);
