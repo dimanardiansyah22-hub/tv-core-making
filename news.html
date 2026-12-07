@@ -241,6 +241,12 @@
         letter-spacing: .08em;
         text-transform: uppercase;
     }
+    .field-label-opt {
+        text-transform: none;
+        letter-spacing: 0;
+        font-weight: 600;
+        opacity: .85;
+    }
     .field input,
     .field select,
     .field textarea {
@@ -731,6 +737,16 @@
     }
     .hk-meta span { display: inline-flex; align-items: center; gap: 6px; }
     .hk-meta .material-symbols-outlined { font-size: 16px; color: var(--primary); }
+    .hk-note {
+        margin: 10px 0 0;
+        padding-top: 9px;
+        border-top: 1px dashed var(--outline-variant);
+        color: var(--secondary);
+        font-size: 12.5px;
+        line-height: 1.55;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+    }
     .henkaten-veil {
         position: fixed;
         inset: 0;
@@ -783,7 +799,18 @@
     html.dark .hk-type[data-type="Material"] { color: #c4a6ff; background: rgba(167, 139, 250, .16); border-color: rgba(167, 139, 250, .38); }
     html.dark .hk-type[data-type="Methode"] { color: #86efac; background: rgba(74, 222, 128, .14); border-color: rgba(74, 222, 128, .34); }
     html.dark .hk-type[data-type="Environment"] { color: #5eead4; background: rgba(45, 212, 191, .14); border-color: rgba(45, 212, 191, .34); }
-    html.dark .henkaten-box { background: var(--surface-container-low); border-color: #2b3348; }
+    html.dark .henkaten-box { background: var(--surface-container); border-color: #303952; }
+    html.dark .henkaten-box .field input,
+    html.dark .henkaten-box .field select,
+    html.dark .henkaten-box .field textarea {
+        background: var(--surface-container-lowest);
+        border-color: #303952;
+    }
+    html.dark .henkaten-box .field input:focus,
+    html.dark .henkaten-box .field select:focus,
+    html.dark .henkaten-box .field textarea:focus {
+        border-color: var(--primary);
+    }
     .empty {
         display: flex;
         flex-direction: column;
@@ -991,6 +1018,10 @@
                     <label for="hkPic">PIC</label>
                     <input id="hkPic" type="text" maxlength="80" placeholder="Nama penanggung jawab" required>
                 </div>
+                <div class="field hk-span2">
+                    <label for="hkNote">Keterangan <span class="field-label-opt">(opsional)</span></label>
+                    <textarea id="hkNote" rows="2" maxlength="500" placeholder="Catatan tambahan, misalnya detail perubahan atau alasan henkaten..."></textarea>
+                </div>
             </div>
             <div class="editor-actions">
                 <span class="status" id="henkatenStatus" role="status"></span>
@@ -1072,6 +1103,7 @@
     var hkEndEl = document.getElementById('hkEnd');
     var hkEndFieldEl = document.getElementById('hkEndField');
     var hkPicEl = document.getElementById('hkPic');
+    var hkNoteEl = document.getElementById('hkNote');
     var hkStatusEl = document.getElementById('henkatenStatus');
     var hkSubmitEl = document.getElementById('henkatenSubmit');
     var hkCloseEl = document.getElementById('henkatenClose');
@@ -1306,7 +1338,8 @@
                 title: String(h.title || '').trim(),
                 start: String(h.start || ''),
                 end: h.purpose === 'Die PC' ? String(h.start || '') : String(h.end || h.start || ''),
-                pic: String(h.pic || '').trim()
+                pic: String(h.pic || '').trim(),
+                note: String(h.note || h.keterangan || '').trim()
             };
         });
     }
@@ -1409,6 +1442,7 @@
                     (period ? '<span><span class="material-symbols-outlined">date_range</span>' + esc(period) + '</span>' : '') +
                     (h.pic ? '<span><span class="material-symbols-outlined">person</span>' + esc(h.pic) + '</span>' : '') +
                 '</div>' +
+                (h.note ? '<p class="hk-note">' + esc(h.note) + '</p>' : '') +
             '</article>';
         }).join('');
     }
@@ -1449,6 +1483,7 @@
             hkStartEl.value = item.start || '';
             hkEndEl.value = item.end || item.start || '';
             hkPicEl.value = item.pic || '';
+            hkNoteEl.value = item.note || '';
             syncHkPeriodFields();
             hkDialogTitleEl.textContent = 'Edit Henkaten';
             hkSubmitEl.innerHTML = '<span class="material-symbols-outlined">save</span> Perbarui';
@@ -1519,6 +1554,7 @@
         var single = purpose === 'Die PC';
         var end = single ? start : hkEndEl.value;
         var pic = hkPicEl.value.trim();
+        var note = hkNoteEl.value.trim();
         if (!type || !purpose || !title || !start || !pic || (!single && !end)) {
             setHkDialogStatus('Semua kolom wajib diisi.', 'err');
             return;
@@ -1534,7 +1570,8 @@
             title: title,
             start: start,
             end: end,
-            pic: pic
+            pic: pic,
+            note: note
         };
         var idx = -1;
         if (hkEditingId) {
