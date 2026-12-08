@@ -1997,8 +1997,7 @@ html.dark ::-webkit-scrollbar-thumb {
                         var merged = mergeHenkaten(nowHk ? nowHk.items : [], hkList, stamp, dirty);
                         setHenkaten(merged);
                         try {
-                            if (!nowHk || JSON.stringify(merged) !== JSON.stringify(nowHk.items) ||
-                                nowHk.synced === false) {
+                            if (!nowHk || JSON.stringify(merged) !== JSON.stringify(nowHk.items)) {
                                 localStorage.setItem(HK_LS_KEY, JSON.stringify({
                                     items: merged,
                                     savedAt: stamp || Date.now(),
@@ -2013,11 +2012,18 @@ html.dark ::-webkit-scrollbar-thumb {
                     if (nowLocal && nowLocal.synced === false) return false;
                     setItems(list);
                     try {
-                        localStorage.setItem(LS_KEY, JSON.stringify({
-                            items: cleanItems(list),
-                            savedAt: Date.now(),
-                            synced: true
-                        }));
+                        var cleanList = cleanItems(list);
+                        /* Tulis localStorage hanya bila isinya berubah, agar tidak
+                           memicu event storage & render ulang tiap 30 detik. */
+                        var same = nowLocal && nowLocal.synced !== false &&
+                            JSON.stringify(nowLocal.items) === JSON.stringify(cleanList);
+                        if (!same) {
+                            localStorage.setItem(LS_KEY, JSON.stringify({
+                                items: cleanList,
+                                savedAt: Date.now(),
+                                synced: true
+                            }));
+                        }
                     } catch (e) {}
                     return true;
                 }).catch(function () { return false; });
@@ -2065,14 +2071,31 @@ html.dark ::-webkit-scrollbar-thumb {
                 document.fonts.ready.then(applyMarqueeDuration).catch(function () {});
             }
 
+            /* ── Polling hemat beban ────────────────────────────────────────
+               Berita/henkaten tiap 30 detik (running text), sedangkan data
+               Pergantian Part & defect cukup tiap 60 detik. Polling berhenti
+               saat tab tidak terlihat dan tidak menumpuk bila server lambat. */
+            var pollBusy = false;
+            var pollTick = 0;
+            function pollOnce() {
+                if (document.hidden || pollBusy) return;
+                pollBusy = true;
+                pollTick++;
+                var jobs = [load()];
+                if (pollTick % 2 === 1) {
+                    jobs.push(loadAlerts());
+                    jobs.push(loadStock());
+                }
+                var finish = function () { pollBusy = false; };
+                Promise.all(jobs).then(finish, finish);
+            }
             load();
             loadAlerts();
             loadStock();
-            setInterval(function () {
-                load();
-                loadAlerts();
-                loadStock();
-            }, 30000);
+            setInterval(pollOnce, 30000);
+            document.addEventListener('visibilitychange', function () {
+                if (!document.hidden) pollOnce();
+            });
         })();
     </script>
 

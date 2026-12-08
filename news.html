@@ -1975,8 +1975,11 @@
         });
     }
 
+    var remoteBusy = false;
     function loadFromServer(silent) {
+        if (remoteBusy) return Promise.resolve(false);
         if (!(window.Sync && Sync.hasUrl())) return Promise.resolve(false);
+        remoteBusy = true;
         return Sync.get('news', { action: 'get' }).then(function (r) {
             if (!r) throw new Error('respon kosong');
             if (!r.ok) throw new Error(r.error || 'server menolak permintaan');
@@ -2003,8 +2006,10 @@
                 }
             }
             if (editing < 0) {
+                var sigBefore = lastSig;
                 applyData(list);
-                writeLocal(true);
+                /* Tulis ulang localStorage hanya bila berita benar-benar berubah. */
+                if (lastSig !== sigBefore) writeLocal(true);
             }
             return true;
         }).catch(function (err) {
@@ -2012,6 +2017,9 @@
                 setStatus('Gagal memuat news dari server: ' + (err && err.message ? err.message : 'server tidak merespons') + '.', 'warn');
             }
             return false;
+        }).then(function (v) {
+            remoteBusy = false;
+            return v;
         });
     }
 
@@ -2161,11 +2169,19 @@
     render();
     renderHenkaten();
 
+    /* Saat halaman ini tampil di dalam menu utama (iframe), parent sudah
+       melakukan polling berita & henkaten lalu menyebarkannya lewat
+       localStorage/message. Polling sendiri hanya perlu saat dibuka langsung. */
+    var embedded = false;
+    try { embedded = !!(window.parent && window.parent !== window); } catch (e) {}
     if (window.Sync && Sync.hasUrl()) {
         loadFromServer(false);
-        setInterval(function () {
-            if (editing < 0) loadFromServer(true);
-        }, 30000);
+        if (!embedded) {
+            setInterval(function () {
+                if (document.visibilityState !== 'visible') return;
+                if (editing < 0) loadFromServer(true);
+            }, 30000);
+        }
     }
 })();
 </script>

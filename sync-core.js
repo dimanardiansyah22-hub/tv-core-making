@@ -58,7 +58,7 @@
       var cn = 'tvcb_' + Date.now() + '_' + Math.floor(Math.random() * 1e5);
       var s = document.createElement('script');
       var done = false;
-      var tmo = setTimeout(fail, 20000);
+      var tmo = setTimeout(fail, 10000);
       function fail() {
         if (done) return; done = true;
         clearTimeout(tmo); delete window[cn];
@@ -85,9 +85,21 @@
     var qs = '?app=' + encodeURIComponent(app);
     for (var k in (params || {})) qs += '&' + k + '=' + encodeURIComponent(params[k]);
     qs += '&_=' + Date.now();
-    return fetch(syncUrl + qs, { redirect: 'follow', cache: 'no-store' }).then(function (res) {
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var tmo = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : 0;
+    return fetch(syncUrl + qs, {
+      redirect: 'follow',
+      cache: 'no-store',
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (res) {
       if (res.status !== 200) throw new Error('HTTP ' + res.status + ' dari server.');
       return res.json();
+    }).then(function (data) {
+      clearTimeout(tmo);
+      return data;
+    }, function (err) {
+      clearTimeout(tmo);
+      throw err;
     });
   }
 
